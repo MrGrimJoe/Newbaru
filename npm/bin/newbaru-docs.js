@@ -9,7 +9,7 @@ const fs = require("fs");
 const path = require("path");
 const https = require("https");
 
-const REPO = "MrGrimJoe/newbaru";
+const REPO = "MrGrimJoe/Newbaru";
 const REF = process.env.NEWBARU_DOCS_REF || "main";
 const DOCS_DIR = path.join(__dirname, "..", "docs");
 

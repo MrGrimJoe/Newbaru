@@ -1,7 +1,7 @@
 # newbaru
 
 npm wrapper for the Newbaru CLI. Downloads the prebuilt `nbaru` binary from
-[GitHub Releases](https://github.com/MrGrimJoe/newbaru/releases)
+[GitHub Releases](https://github.com/MrGrimJoe/Newbaru/releases)
 on install and runs it.
 
 **Windows and Linux** — CI builds both (see `.github/workflows/installers.yml`
@@ -13,7 +13,7 @@ fails with a clear error instead of silently installing something broken.
 Note: `nbaru build app` (packaging a Newbaru project into a distributable
 app via Tauri) is Windows-only regardless of which platform the CLI
 itself runs on — see the main repo's
-[Platform support](https://github.com/MrGrimJoe/newbaru#platform-support)
+[Platform support](https://github.com/MrGrimJoe/Newbaru#platform-support)
 section for what that does and doesn't affect.
 
 ## Install
@@ -46,7 +46,7 @@ by `install.js` above.
 ## Source
 
 This is a thin wrapper, not the actual implementation — see
-[github.com/MrGrimJoe/newbaru](https://github.com/MrGrimJoe/newbaru)
+[github.com/MrGrimJoe/Newbaru](https://github.com/MrGrimJoe/Newbaru)
 for the CLI source (Rust), the Windows and Linux installers, and the VS
 Code extension.
 

@@ -25,7 +25,7 @@ maintainer: "MrMIB <noreply@mrmib.invalid>"
 description: |
   CLI, package manager, and build tool for the Newbaru animation DSL.
   Create, run and package Newbaru projects, and install Newbaru packages.
-homepage: https://github.com/MrGrimJoe/newbaru
+homepage: https://github.com/MrGrimJoe/Newbaru
 license: IOSL
 
 contents:

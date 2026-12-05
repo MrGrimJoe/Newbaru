@@ -19,7 +19,7 @@ const https = require("https");
 const path = require("path");
 
 const pkg = require("./package.json");
-const REPO = "MrGrimJoe/newbaru";
+const REPO = "MrGrimJoe/Newbaru";
 const DIST_DIR = path.join(__dirname, "dist");
 
 // Maps process.platform -> { asset: <release asset name>, dest: <local

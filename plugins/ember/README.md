@@ -158,7 +158,7 @@ bundles use.
 ## Building it, and adding it to a project
 
 Scaffolded and validated using
-[`newbaru`](https://github.com/MrGrimJoe/newbaru)
+[`newbaru`](https://github.com/MrGrimJoe/Newbaru)
 as a *tool* — its documented plugin-hook contract, Quark/
 `newbaru-reactive-state`'s real source as reference implementations, and the
 real `nbaru` tokenizer (as a devDependency) — but it's not part of that

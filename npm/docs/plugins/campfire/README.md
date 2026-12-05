@@ -151,7 +151,7 @@ for the full mechanism.
 ## Building it, and adding it to a project
 
 This plugin was scaffolded and validated using
-[`newbaru`](https://github.com/MrGrimJoe/newbaru)
+[`newbaru`](https://github.com/MrGrimJoe/Newbaru)
 as a *tool* — its documented plugin-hook contract, its real Quark/
 `newbaru-reactive-state` reference implementations, and the real `nbaru`
 tokenizer (as a devDependency, the same way `newbaru-reactive-state`'s own

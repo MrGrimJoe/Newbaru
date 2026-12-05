@@ -7,7 +7,7 @@
   "publisher": "mrmib",
   "repository": {
     "type": "git",
-    "url": "https://github.com/MrGrimJoe/newbaru.git"
+    "url": "https://github.com/MrGrimJoe/Newbaru.git"
   },
   "engines": { "vscode": "^1.85.0" },
   "categories": ["Programming Languages", "Other"],

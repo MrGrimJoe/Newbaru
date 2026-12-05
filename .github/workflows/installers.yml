@@ -91,3 +91,55 @@ jobs:
         with:
           files: all/*
           fail_on_unmatched_files: true
+
+  publish-npm:
+    name: Publish to npm
+    # Runs only after collect has attached every installer to the release,
+    # because the npm package's postinstall downloads nbaru from that release.
+    needs: [collect]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # Must match the "Environment name" on the package's npm trusted publisher.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write   # lets npm exchange this job's OIDC identity for a publish token
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Tag, Cargo.toml and npm/package.json must agree
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          NPMV="$(node -p "require('./npm/package.json').version")"
+          CARGOV="$(sed -n 's/^version = "\(.*\)"/\1/p' cli/Cargo.toml | head -n 1)"
+          echo "tag=$TAG npm=$NPMV cargo=$CARGOV"
+          if [ "$TAG" != "$NPMV" ] || [ "$TAG" != "$CARGOV" ]; then
+            echo "::error::version mismatch between the tag, npm/package.json and cli/Cargo.toml"
+            exit 1
+          fi
+
+      - name: The release must already have the binaries the wrapper downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' > assets.txt
+          cat assets.txt
+          for a in nbaru-win32-x64.exe nbaru-linux-x64; do
+            grep -qx "$a" assets.txt || { echo "::error::release $GITHUB_REF_NAME has no $a"; exit 1; }
+          done
+
+      - name: Use an npm new enough for trusted publishing (11.5.1+)
+        run: npm install -g npm@latest && npm --version
+
+      - name: Show what will be published
+        working-directory: npm
+        run: npm pack --dry-run
+
+      - name: Publish
+        working-directory: npm
+        run: npm publish --access public

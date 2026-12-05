@@ -48,6 +48,10 @@ patches a *local, per-project copy* of it (see
 fixed copy when the published package lacks the plugin-hook system the
 plugins need.
 
+> **Libraries, resources and the shared runtime contract** are documented in
+> [RESOURCE-SPEC.md](./RESOURCE-SPEC.md); the ecosystem inventory, risks and roadmap are in
+> [design/ECOSYSTEM-ROADMAP.md](./design/ECOSYSTEM-ROADMAP.md).
+
 ## The GitHub-backed install model
 
 The custom package manager (`nbaru search`/`info`/`install`/`update`/

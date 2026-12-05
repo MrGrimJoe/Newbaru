@@ -1,3 +1,20 @@
+## Unreleased - library collections and the shared runtime contract
+
+- CDRCA renamed to Newbaru across the repo (CLI, runtime, plugins, docs, CI).
+- New `nbaru library` command group (`validate`, `release`, `install`, `update`, `rollback`, `list`) backed by
+  `cli/src/collection.rs`: a library is a versioned collection of independently versioned resources; releases are
+  immutable, content-addressed and deduplicated; installs can take selected resources only; the lock pins versions
+  and supports rollback; conflicts and incompatibilities produce named diagnostics. 11 Rust tests.
+- New shared runtime contract, `Front-end/Transpiler-Plugins/runtime/newbaru-contract.js` (`NEWBARU.resources`):
+  resource registry, capabilities, lifecycle with guaranteed per-instance cleanup, events with loop cut-off,
+  diagnostics. Wired into the bundled `index.html` and the CLI bundle. 9 tests, one against the real Reactive State.
+- Docs: `docs/RESOURCE-SPEC.md` (plugins vs libraries vs resources, manifest, releases, contract) and
+  `docs/design/ECOSYSTEM-ROADMAP.md` (inventory, mapping, risks, phased roadmap). `tools/verify-all.sh` runs the
+  contract tests.
+- Not done yet (see the roadmap): extraction tooling, registry publish/fetch for collections, Quark/Ember
+  adapters, animation ownership/reduced motion, lazy Three.js, Reactive State batching, PythonMaster server
+  management.
+
 ## 0.2.8 — plugin core-library auto-include, reactive-state expression-compiler fixes
 
 - A plugin's declared `core` library (e.g. `ember-core.js`) is now auto-included and ordered

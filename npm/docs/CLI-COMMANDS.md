@@ -389,3 +389,22 @@ Every check is independent and best-effort — one failing check never
 stops the rest from running. Nothing here modifies your environment;
 it only reports on it. Exits with a summary count of items that may
 need attention, or "Everything checks out." if there's nothing to flag.
+
+## `nbaru library`
+
+Manages **collection libraries** (a versioned set of resources described by `newbaru-library.json`). Not to be
+confused with `type: "library"` script bundles. Full model and field reference: [RESOURCE-SPEC.md](./RESOURCE-SPEC.md).
+
+```
+nbaru library validate                      # check the manifest and files; every problem is listed
+nbaru library release                       # publish this directory as an immutable release (local store)
+nbaru library install <n>[@range]           # whole library
+nbaru library install <n> --resource <r>    # only <r> and what it depends on (repeatable)
+nbaru library update <n>                    # newest release matching its range
+nbaru library rollback <n>                  # back to the version before the last change
+nbaru library list                          # installed libraries and resources
+```
+
+Releases live in the library store (`NEWBARU_LIBRARY_STORE`, default `<data dir>/Newbaru/libraries`); installs go
+to `newbaru_libraries/` and are recorded in `newbaru-libraries.lock.json`. Releasing changed content under an
+existing version, or changed resource content under an unchanged resource version, is refused.

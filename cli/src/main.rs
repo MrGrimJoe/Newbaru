@@ -1,4 +1,5 @@
 mod auth;
+mod collection;
 mod newbaru_bundle;
 mod commands;
 mod fulltranspiler_patch;
@@ -96,12 +97,39 @@ enum Command {
         #[arg(long)]
         out: Option<String>,
     },
+    /// Library collections: validate, release, install, update, roll back
+    /// (see docs/RESOURCE-SPEC.md)
+    Library {
+        #[command(subcommand)]
+        what: LibraryCmd,
+    },
     /// Compile a custom grammar-plugin workspace (see PLUGIN-DEVELOPMENT
     /// docs) into a shippable grammar package, or scaffold a new workspace
     Compile {
         #[command(subcommand)]
         what: CompileTarget,
     },
+}
+
+#[derive(Subcommand)]
+enum LibraryCmd {
+    /// Check newbaru-library.json and the files it names; reports every problem
+    Validate,
+    /// Publish the current directory as an immutable library release (local store)
+    Release,
+    /// Install a library, or only some of its resources: nbaru library install <n>[@range] [--resource r]...
+    Install {
+        spec: String,
+        /// Install only this resource (and what it depends on). Repeatable.
+        #[arg(long = "resource")]
+        resources: Vec<String>,
+    },
+    /// Move an installed library to the newest release matching its range
+    Update { name: String },
+    /// Return an installed library to the version it had before its last change
+    Rollback { name: String },
+    /// List installed libraries and their resources
+    List,
 }
 
 #[derive(Subcommand)]
@@ -176,6 +204,14 @@ async fn main() -> anyhow::Result<()> {
         Command::Export { name, out } => match name {
             Some(n) => commands::export::run_named(&cwd, &n, out.as_deref())?,
             None => commands::export::run_all(&cwd, out.as_deref())?,
+        },
+        Command::Library { what } => match what {
+            LibraryCmd::Validate => commands::library::validate(&cwd)?,
+            LibraryCmd::Release => commands::library::release(&cwd)?,
+            LibraryCmd::Install { spec, resources } => commands::library::install(&cwd, &spec, &resources, false)?,
+            LibraryCmd::Update { name } => commands::library::install(&cwd, &name, &[], true)?,
+            LibraryCmd::Rollback { name } => commands::library::rollback(&cwd, &name)?,
+            LibraryCmd::List => commands::library::list(&cwd)?,
         },
         Command::Compile { what } => match what {
             CompileTarget::Custom { workspace, init } => match init {

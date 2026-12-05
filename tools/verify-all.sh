@@ -47,6 +47,7 @@ step "grammar plugin tests"                    bash -c "cd '$PLUG/grammar' && no
 step "quark plugin tests (back-end)"           bash -c "cd '$PLUG/quark' && node tests/run.js"
 step "animations plugin (back-end) tests"      bash -c "cd '$PLUG/animations' && node tests/run.js"
 step "animations backdrop (front-end) tests"   bash -c "cd '$FE/animations' && node tests/run.js"
+step "runtime contract (resources) tests"      bash -c "cd '$FE/runtime' && node tests/run.js"
 step "runtime: plugin architecture"            node "$RT/tests/plugin-architecture.test.js"
 step "runtime: background end to end"          node "$RT/tests/background.e2e.test.js"
 step "project server (page ownership)"         node "$RT/tests/project-server.test.js"

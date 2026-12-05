@@ -9,3 +9,4 @@ pub mod misc;
 pub mod pack;
 pub mod publish;
 pub mod run;
+pub mod library;

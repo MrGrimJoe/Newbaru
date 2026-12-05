@@ -298,6 +298,10 @@ const BUNDLED_FILES: &[(&str, &str)] = &[
         include_str!("templates/newbaru-runtime/Front-end/Transpiler-Plugins/quark/quark-ui.js"),
     ),
     (
+        "Front-end/Transpiler-Plugins/runtime/newbaru-contract.js",
+        include_str!("templates/newbaru-runtime/Front-end/Transpiler-Plugins/runtime/newbaru-contract.js"),
+    ),
+    (
         "Front-end/Transpiler-Plugins/animations/animations-backdrop.js",
         include_str!(
             "templates/newbaru-runtime/Front-end/Transpiler-Plugins/animations/animations-backdrop.js"

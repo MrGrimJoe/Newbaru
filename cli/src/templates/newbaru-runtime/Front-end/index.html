@@ -55,6 +55,13 @@
       (see docs/PLUGIN-LIBRARIES.md in that repo for why library
       selection is resolved statically rather than at runtime).
     -->
+    <!--
+      newbaru-contract.js: the shared resource/runtime contract (resource
+      registry, capabilities, lifecycle, events, per-instance cleanup).
+      Plugins talk through it instead of calling each other. See
+      docs/RESOURCE-SPEC.md. Loaded unconditionally; it has no dependencies.
+    -->
+    <script src="./Transpiler-Plugins/runtime/newbaru-contract.js"></script>
     <script src="./Transpiler-Plugins/quark/quark-core.js"></script>
     <script src="./Transpiler-Plugins/quark/quark-components.js"></script>
     <script src="./Transpiler-Plugins/quark/quark-templates.js"></script>

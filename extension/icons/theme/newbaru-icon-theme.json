@@ -1,0 +1,15 @@
+{
+  "iconDefinitions": {
+    "_file": { "iconPath": "./file.svg" },
+    "_folder": { "iconPath": "./folder.svg" },
+    "_folder_open": { "iconPath": "./folder-open.svg" },
+    "newbaru-file": { "iconPath": "./newbaru-file.svg" }
+  },
+  "file": "_file",
+  "folder": "_folder",
+  "folderExpanded": "_folder_open",
+  "fileExtensions": {
+    "newbaru": "newbaru-file"
+  },
+  "hidesExplorerArrows": false
+}

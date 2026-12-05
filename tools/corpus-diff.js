@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Differential test: every CDRCA snippet in the docs, examples and plugin
+// Differential test: every Newbaru snippet in the docs, examples and plugin
 // READMEs is compiled by TWO runtimes that are identical except that one has
 // the grammar plugin and one doesn't. The results must match exactly —
 // including which snippets fail and with what message.
@@ -14,7 +14,7 @@ const os = require("os");
 const path = require("path");
 
 const ROOT = path.join(__dirname, "..");
-const TEMPLATE = path.join(ROOT, "cli", "src", "templates", "cdrca-runtime");
+const TEMPLATE = path.join(ROOT, "cli", "src", "templates", "newbaru-runtime");
 const verbose = process.argv.includes("--verbose");
 const extraAt = process.argv.indexOf("--extra");
 const EXTRA = extraAt === -1 ? null : process.argv[extraAt + 1];
@@ -37,7 +37,7 @@ function copyRuntime(dest, { withGrammar }) {
   // against the statements it must NOT disturb.
   const loaded = [];
   const candidates = [
-    { name: "cdrca-reactive-state", from: path.join(ROOT, "plugins", "cdrca-reactive-state", "plugin.js") },
+    { name: "newbaru-reactive-state", from: path.join(ROOT, "plugins", "newbaru-reactive-state", "plugin.js") },
   ];
   if (EXTRA && fs.existsSync(EXTRA)) {
     for (const d of fs.readdirSync(EXTRA)) {
@@ -81,11 +81,11 @@ function fencedBlocks(md) {
   return out;
 }
 
-// Does this block look like CDRCA source (as opposed to shell, JS, JSON, HTML)?
-function looksLikeCdrca(b) {
-  if (!["", "txt", "text", "cdrca"].includes(b.tag)) return false;
+// Does this block look like Newbaru source (as opposed to shell, JS, JSON, HTML)?
+function looksLikeNewbaru(b) {
+  if (!["", "txt", "text", "newbaru"].includes(b.tag)) return false;
   const t = b.text;
-  if (/^\s*(\$|>|npm |cdrca |cd |git |node |cargo )/m.test(t)) return false;
+  if (/^\s*(\$|>|npm |newbaru |cd |git |node |cargo )/m.test(t)) return false;
   return (
     /^\s*!-{2,}\s*(SCENE|HEADER|CODE|SUB)/m.test(t) ||
     /^\s*@[A-Za-z_][\w-]*[\s.]/m.test(t) ||
@@ -102,7 +102,7 @@ function collectCorpus() {
       const p = path.join(d, e.name);
       if (e.isDirectory()) walk(p);
       else if (e.name.endsWith(".md")) mdFiles.push(p);
-      else if (e.name.endsWith(".cdrca")) items.push({ src: path.relative(ROOT, p), text: fs.readFileSync(p, "utf8"), whole: true });
+      else if (e.name.endsWith(".rz")) items.push({ src: path.relative(ROOT, p), text: fs.readFileSync(p, "utf8"), whole: true });
     }
   })(ROOT);
   if (EXTRA && fs.existsSync(EXTRA)) {
@@ -112,7 +112,7 @@ function collectCorpus() {
         const p = path.join(d, e.name);
         if (e.isDirectory()) walk(p);
         else if (e.name.endsWith(".md")) mdFiles.push(p);
-        else if (e.name.endsWith(".cdrca")) items.push({ src: path.relative(EXTRA, p), text: fs.readFileSync(p, "utf8"), whole: true });
+        else if (e.name.endsWith(".rz")) items.push({ src: path.relative(EXTRA, p), text: fs.readFileSync(p, "utf8"), whole: true });
       }
     })(EXTRA);
   }
@@ -124,7 +124,7 @@ function collectCorpus() {
     if (rel === path.join("docs", "SYNTAX.md")) continue;
     if (rel === "CHANGES.md") continue;
     for (const b of fencedBlocks(fs.readFileSync(f, "utf8"))) {
-      if (looksLikeCdrca(b)) items.push({ src: `${rel}:${b.line}`, text: b.text, whole: false });
+      if (looksLikeNewbaru(b)) items.push({ src: `${rel}:${b.line}`, text: b.text, whole: false });
     }
   }
   return items;
@@ -139,14 +139,14 @@ const norm = (s) =>
 
 function compile(rt, text) {
   try {
-    return { ok: true, out: norm(rt.transpile({ "index.cdrca": text })) };
+    return { ok: true, out: norm(rt.transpile({ "index.rz": text })) };
   } catch (e) {
     return { ok: false, out: norm(String((e && e.message) || e).split("\n")[0]) };
   }
 }
 
 function main() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cdrca-corpus-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "newbaru-corpus-"));
   const A = copyRuntime(path.join(tmp, "with-grammar"), { withGrammar: true });
   const B = copyRuntime(path.join(tmp, "without-grammar"), { withGrammar: false });
   const withG = require(path.join(A.dir, "Back-end", "Transpiler", "index"));
@@ -219,4 +219,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { collectCorpus, fencedBlocks, looksLikeCdrca };
+module.exports = { collectCorpus, fencedBlocks, looksLikeNewbaru };

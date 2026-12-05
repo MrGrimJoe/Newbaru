@@ -1,19 +1,19 @@
 name: All installers
 
-# Builds EVERY CDRCA installer in one run and gathers them into a single
-# artifact, "cdrca-installers-all", so there is one download for everything:
+# Builds EVERY Newbaru installer in one run and gathers them into a single
+# artifact, "newbaru-installers-all", so there is one download for everything:
 #
-#   cdrca-installer.exe                 Windows installer (Inno Setup wizard)
-#   cdrca-win32-x64.exe                 bare Windows binary (used by the npm wrapper)
-#   cdrca_<version>-1_amd64.deb         Debian / Ubuntu
-#   cdrca-<version>-1.x86_64.rpm        Fedora and other RPM distros
-#   cdrca-installer-linux.tar.gz        per-user Linux install (installer/linux/install.sh)
-#   cdrca-linux-x64                     bare Linux binary (used by the npm wrapper)
+#   newbaru-installer.exe                 Windows installer (Inno Setup wizard)
+#   nbaru-win32-x64.exe                 bare Windows binary (used by the npm wrapper)
+#   newbaru_<version>-1_amd64.deb         Debian / Ubuntu
+#   newbaru-<version>-1.x86_64.rpm        Fedora and other RPM distros
+#   newbaru-installer-linux.tar.gz        per-user Linux install (installer/linux/install.sh)
+#   nbaru-linux-x64                     bare Linux binary (used by the npm wrapper)
 #   SHA256SUMS                          checksums of all of the above
 #
-# Every installer carries the CDRCA logo: as the installer's own icon where the
+# Every installer carries the Newbaru logo: as the installer's own icon where the
 # format has one (the Windows .exe), and installed for the user (launcher and
-# .cdrca file-type icon on both platforms, plus the VS Code extension's icon).
+# .rz file-type icon on both platforms, plus the VS Code extension's icon).
 #
 # How it runs:
 #   - a tag push (v*) or a manual run builds everything
@@ -48,7 +48,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: cdrca-installer-windows
+          name: newbaru-installer-windows
           path: all
 
       - uses: actions/download-artifact@v4
@@ -63,7 +63,7 @@ jobs:
           # that covers everything in this bundle.
           rm -f SHA256SUMS
           missing=0
-          for pattern in cdrca-installer.exe cdrca-win32-x64.exe 'cdrca_*_amd64.deb' 'cdrca-*.x86_64.rpm' cdrca-installer-linux.tar.gz cdrca-linux-x64; do
+          for pattern in newbaru-installer.exe nbaru-win32-x64.exe 'newbaru_*_amd64.deb' 'newbaru-*.x86_64.rpm' newbaru-installer-linux.tar.gz nbaru-linux-x64; do
             # shellcheck disable=SC2086
             if ! ls $pattern >/dev/null 2>&1; then
               echo "::error::missing installer: $pattern"
@@ -79,7 +79,7 @@ jobs:
       - name: Upload the combined artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cdrca-installers-all
+          name: newbaru-installers-all
           path: all/*
           if-no-files-found: error
           retention-days: 30

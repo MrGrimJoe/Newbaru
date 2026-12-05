@@ -1,4 +1,4 @@
-//! `cdrca compile custom` — compiles a project's custom grammar-plugin
+//! `nbaru compile custom` — compiles a project's custom grammar-plugin
 //! workspace (their edited copy of the grammar plugin, plus all the code
 //! they added — "through source", i.e. diffed and validated against the
 //! real base source, not just a snippet) into a shippable grammar package.
@@ -7,7 +7,7 @@
 //! diff/validate/package logic already exists and is fully tested —
 //! `Plugins/grammar/packager.js`'s `packageWorkspace`, driven through
 //! `Plugins/grammar/workspace.js`'s existing `init|add-grammar|test|package`
-//! CLI — it was just never wired into the `cdrca` binary itself. This
+//! CLI — it was just never wired into the `nbaru` binary itself. This
 //! module shells out to that same `workspace.js package <dir>` path
 //! (`npm.rs` already sets the precedent for this CLI calling out to Node
 //! rather than reimplementing something Node-side) so behavior can never
@@ -38,15 +38,15 @@ fn workspace_js_path(project_root: &Path) -> Result<PathBuf> {
     let path = project_root.join(WORKSPACE_JS_REL);
     if !path.is_file() {
         bail!(
-            "{} not found — is this a CDRCA project with `node_modules/cdrca` installed? \
-             (run `cdrca install cdrca` first)",
+            "{} not found — is this a Newbaru project with `node_modules/cdrca` installed? \
+             (run `nbaru install newbaru` first)",
             path.display()
         );
     }
     Ok(path)
 }
 
-/// `cdrca compile custom [--workspace <dir>]`. Runs the workspace's full
+/// `nbaru compile custom [--workspace <dir>]`. Runs the workspace's full
 /// diff-against-base validation (packager.js rules 1-5: no shared-code
 /// edits, insertions only between top-level statements, only additive
 /// registrations/declarations, no reaching into base-internal names, no
@@ -60,7 +60,7 @@ pub fn run(project_root: &Path, workspace_dir: Option<&str>) -> Result<()> {
     };
     if !workspace_dir.is_dir() {
         bail!(
-            "no grammar workspace at {} — create one first with `cdrca compile custom --init <plugin-name>`",
+            "no grammar workspace at {} — create one first with `nbaru compile custom --init <plugin-name>`",
             workspace_dir.display()
         );
     }
@@ -83,7 +83,7 @@ pub fn run(project_root: &Path, workspace_dir: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-/// `cdrca compile custom --init <plugin-name>`. Scaffolds a fresh workspace
+/// `nbaru compile custom --init <plugin-name>`. Scaffolds a fresh workspace
 /// directory the author edits directly (`grammar-workspace.js`), same as
 /// running `node workspace.js init <dir> <name>` by hand.
 pub fn init(project_root: &Path, plugin_name: &str, workspace_dir: Option<&str>) -> Result<()> {
@@ -107,13 +107,13 @@ pub fn init(project_root: &Path, plugin_name: &str, workspace_dir: Option<&str>)
         bail!("initializing the grammar workspace failed (see errors above)");
     }
     println!(
-        "Edit {}/grammar-workspace.js, then run `cdrca compile custom` when ready.",
+        "Edit {}/grammar-workspace.js, then run `nbaru compile custom` when ready.",
         workspace_dir.display()
     );
     Ok(())
 }
 
-/// The path `cdrca export` should look for a compiled grammar package at,
+/// The path `nbaru export` should look for a compiled grammar package at,
 /// for a workspace-based custom grammar plugin, once `compile custom` has
 /// succeeded — used by export.rs to fold a compiled grammar package into
 /// its "export everything" pass rather than requiring a separate manual step.
@@ -135,7 +135,7 @@ mod tests {
         // Copies the real workspace.js + packager.js + plugin.js so tests
         // exercise the actual Node-side logic, not a stub.
         let src_base = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("src/templates/cdrca-runtime/Back-end/Transpiler/Plugins/grammar");
+            .join("src/templates/newbaru-runtime/Back-end/Transpiler/Plugins/grammar");
         let dst = dir.join("node_modules/cdrca/Back-end/Transpiler/Plugins/grammar");
         std::fs::create_dir_all(&dst).unwrap();
         for f in ["workspace.js", "packager.js", "plugin.js"] {

@@ -5,7 +5,7 @@ const { campfireCustomRule } = plugin.__internals;
 
 // Simulates how Parser.js drives the customRule hook: it calls the
 // registered callback once per token position with {tokens, pos, token}.
-// Same pattern cdrca-reactive-state's own tests use, against the same
+// Same pattern newbaru-reactive-state's own tests use, against the same
 // real tokenizer — not hand-built fake tokens.
 function parseFrom(source, startPos = 0) {
   const tokens = defaultTokenizer(source);
@@ -41,7 +41,7 @@ test("def SPEAKER: regression — 0x-prefixed color really does tokenize as TWO 
 });
 
 test("def SPEAKER: single-character speaker id (tokenizer .type-corruption edge case)", () => {
-  // Regression for the documented CDRCA Tokenizer.js bug: a single-char
+  // Regression for the documented Newbaru Tokenizer.js bug: a single-char
   // token's `.type` gets overwritten with the type of whatever follows
   // it. Confirmed directly: in `say x "hi"`, `x`'s `.type` comes back as
   // "string" (the type of the token after it), not "identifier" — this

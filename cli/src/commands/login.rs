@@ -3,7 +3,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 use uuid::Uuid;
 
-/// `cdrca login` — opens the browser to the registry's GitHub OAuth entry
+/// `nbaru login` — opens the browser to the registry's GitHub OAuth entry
 /// point with a redirect back to a local ephemeral port, then reads the
 /// token off that callback and stores it via Windows Credential Manager.
 ///
@@ -67,7 +67,7 @@ pub fn run() -> Result<()> {
         .cloned()
         .context("callback did not include a token — login failed")?;
 
-    respond(&mut stream, "Logged in to CDRCA. You can close this tab.");
+    respond(&mut stream, "Logged in to Newbaru. You can close this tab.");
 
     crate::auth::store_token(&token).context("storing login token")?;
     println!("Logged in successfully.");

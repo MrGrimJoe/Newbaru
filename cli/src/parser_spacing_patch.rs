@@ -1,4 +1,4 @@
-//! Patches a project's locally-installed CDRCA copy — the one npm put in
+//! Patches a project's locally-installed Newbaru copy — the one npm put in
 //! THIS project's own node_modules — so `Parser.js`'s token-collecting
 //! rules (the JS_BLOCK body reader, the PROP_DEF body reader, and four
 //! other `.join("")` sites) stop corrupting the raw source text they
@@ -9,11 +9,11 @@
 //! so `function foo(){ return 1; }` comes back as
 //! `functionfoo(){return1;}`, a SyntaxError. This breaks the "drop into a
 //! plain `JS { ... }` block for anything the mini-language can't do"
-//! escape hatch, and breaks any plugin (Quark, cdrca-reactive-state, or a
+//! escape hatch, and breaks any plugin (Quark, newbaru-reactive-state, or a
 //! future one) that compiles down to a raw JS_BLOCK.
 //!
-//! This CLI's own bundled fallback copy of CDRCA
-//! (`cli/src/templates/cdrca-runtime/Back-end/Transpiler/Parser.js`) is
+//! This CLI's own bundled fallback copy of Newbaru
+//! (`cli/src/templates/newbaru-runtime/Back-end/Transpiler/Parser.js`) is
 //! already fixed at the source with the same `joinTokenValues()` helper
 //! this patch inserts — see that file. This patch exists for the OTHER
 //! case: a project whose `npm install cdrca` pulled in a real,
@@ -30,7 +30,7 @@
 //! "xff0000") — the naive word-boundary rule alone corrupts that into
 //! invalid JS ("0 xff0000"). See `joinTokenValues()` below — it must stay
 //! byte-for-byte in sync with the version bundled in
-//! `templates/cdrca-runtime/.../Parser.js`.
+//! `templates/newbaru-runtime/.../Parser.js`.
 
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
@@ -78,8 +78,8 @@ function joinTokenValues(tokens) {\n\
 }\n\n";
 
 /// The exact six `.join("")` call sites this patch rewrites into
-/// `joinTokenValues(...)` calls, as seen on the real CDRCA source this was
-/// verified against. If CDRCA's source has moved these lines or renamed
+/// `joinTokenValues(...)` calls, as seen on the real Newbaru source this was
+/// verified against. If Newbaru's source has moved these lines or renamed
 /// the local variables, none of these will match and the patch reports
 /// `TargetSpotsNotFound` rather than silently doing nothing.
 const JOIN_SITES: &[(&str, &str)] = &[
@@ -114,7 +114,7 @@ pub enum ParserSpacingPatchOutcome {
     Applied,
     AlreadyPatched,
     /// The helper-insertion anchor and/or one or more of the `.join("")`
-    /// call sites weren't found — CDRCA's Parser.js may have changed
+    /// call sites weren't found — Newbaru's Parser.js may have changed
     /// upstream since this patch was written. Loud, not a silent no-op.
     TargetSpotsNotFound,
     FileNotFound(PathBuf),
@@ -181,21 +181,21 @@ pub fn patch_js_block_spacing(project_root: &Path) -> Result<ParserSpacingPatchO
 pub fn report_outcome(outcome: &ParserSpacingPatchOutcome) {
     match outcome {
         ParserSpacingPatchOutcome::Applied => {
-            println!("Patched local CDRCA copy: JS_BLOCK/PROP_DEF body reader token-spacing fix.");
+            println!("Patched local Newbaru copy: JS_BLOCK/PROP_DEF body reader token-spacing fix.");
         }
         ParserSpacingPatchOutcome::AlreadyPatched => {
             // Expected steady state — nothing to report.
         }
         ParserSpacingPatchOutcome::TargetSpotsNotFound => {
             eprintln!();
-            eprintln!("*** WARNING: CDRCA Parser.js spacing patch could NOT be applied ***");
+            eprintln!("*** WARNING: Newbaru Parser.js spacing patch could NOT be applied ***");
             eprintln!(
                 "Expected code shape not found in this project's node_modules/cdrca copy of \
                  Parser.js — CDRCA's source may have changed upstream since this patch was \
                  written."
             );
             eprintln!(
-                "Any plugin that compiles to a raw JS_BLOCK (Quark, cdrca-reactive-state, or a \
+                "Any plugin that compiles to a raw JS_BLOCK (Quark, newbaru-reactive-state, or a \
                  plain 'JS {{ ... }}' block) may throw a SyntaxError on multi-token bodies until \
                  this is revisited."
             );
@@ -203,7 +203,7 @@ pub fn report_outcome(outcome: &ParserSpacingPatchOutcome) {
         }
         ParserSpacingPatchOutcome::FileNotFound(path) => {
             eprintln!();
-            eprintln!("*** WARNING: CDRCA Parser.js spacing patch could NOT be applied ***");
+            eprintln!("*** WARNING: Newbaru Parser.js spacing patch could NOT be applied ***");
             eprintln!("Expected file not found: {}", path.display());
             eprintln!();
         }

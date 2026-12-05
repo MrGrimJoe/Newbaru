@@ -1,0 +1,68 @@
+[
+    {
+        "name": "grammar",
+        "path": "grammar/plugin.js",
+        "uses": [
+            [
+                "before",
+                "parse"
+            ]
+        ],
+        "permissions": []
+    },
+    {
+        "name": "animations",
+        "path": "animations/plugin.js",
+        "uses": [
+            [
+                "syntax",
+                "customRule"
+            ]
+        ],
+        "permissions": []
+    },
+    {
+        "name": "quark",
+        "path": "quark/plugin.js",
+        "uses": [
+            [
+                "syntax",
+                "customRule"
+            ]
+        ],
+        "permissions": []
+    },
+    {
+        "name": "newbaru-reactive-state",
+        "path": "newbaru-reactive-state/plugin.js",
+        "uses": [
+            [
+                "syntax",
+                "customRule"
+            ]
+        ],
+        "permissions": []
+    },
+    {
+        "name": "ember",
+        "path": "ember/plugin.js",
+        "uses": [
+            [
+                "syntax",
+                "customRule"
+            ]
+        ],
+        "permissions": []
+    },
+    {
+        "name": "campfire",
+        "path": "campfire/plugin.js",
+        "uses": [
+            [
+                "syntax",
+                "customRule"
+            ]
+        ],
+        "permissions": []
+    }
+]

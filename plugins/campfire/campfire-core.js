@@ -18,8 +18,8 @@
 // README for the full event contract and a worked example of writing
 // your own listener.
 //
-// Follows the same pattern the wider CDRCA plugin ecosystem's own
-// bundles use (Quark's quark-core.js, cdrca-reactive-state's runtime.js):
+// Follows the same pattern the wider Newbaru plugin ecosystem's own
+// bundles use (Quark's quark-core.js, newbaru-reactive-state's runtime.js):
 // an IIFE, one global namespace, no dependencies.
 
 (function (global) {

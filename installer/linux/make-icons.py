@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Regenerates installer/linux/icons/cdrca-<size>.png from the one real CDRCA
-logo (cli/src/templates/assets/cdrca-logo.png).
+"""Regenerates installer/linux/icons/newbaru-<size>.png from the one real Newbaru
+logo (cli/src/templates/assets/newbaru-logo.png).
 
 The logo is 495x491 (not square), so it is centre-cropped to a square first,
 then scaled. Commit the outputs; run this only when the logo changes:
@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "cli" / "src" / "templates" / "assets" / "cdrca-logo.png"
+SRC = ROOT / "cli" / "src" / "templates" / "assets" / "newbaru-logo.png"
 OUT = Path(__file__).resolve().parent / "icons"
 SIZES = (48, 64, 128, 256)
 
@@ -23,5 +23,5 @@ square = img.crop((left, top, left + side, top + side))
 
 OUT.mkdir(exist_ok=True)
 for size in SIZES:
-    square.resize((size, size), Image.LANCZOS).save(OUT / f"cdrca-{size}.png", optimize=True)
-    print(f"wrote {OUT / f'cdrca-{size}.png'}")
+    square.resize((size, size), Image.LANCZOS).save(OUT / f"newbaru-{size}.png", optimize=True)
+    print(f"wrote {OUT / f'newbaru-{size}.png'}")

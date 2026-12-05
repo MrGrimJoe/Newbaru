@@ -1,18 +1,18 @@
 //! Wires an installed ecosystem plugin package into a project's local
-//! CDRCA copy — the step `cdrca install <plugin>` was missing entirely.
+//! Newbaru copy — the step `nbaru install <plugin>` was missing entirely.
 //!
 //! Verified bug (see docs/REACTIVE-STATE.md, bug #4): `install.rs`
 //! downloads a plugin package, verifies its checksum, unpacks it into the
 //! local package store, and records it in the lockfile — but never
 //! copies its entry file into `Plugins/<name>/plugin.js`, and never adds
 //! an entry to `plugins.json`. The package sits on disk, fully verified
-//! and locked, but CDRCA's `plugin.js` host never loads it — indistinguishable
+//! and locked, but Newbaru's `plugin.js` host never loads it — indistinguishable
 //! from "not installed" from the transpiler's point of view.
 //!
 //! This is deliberately generic — NOT Quark-specific (Quark is staged by
 //! `quark_patch.rs`, since it ships built into the CLI rather than through
 //! the registry). Any ecosystem plugin — this repo's own
-//! `cdrca-reactive-state`, or a third-party one — goes through this same
+//! `newbaru-reactive-state`, or a third-party one — goes through this same
 //! path once it's downloaded, matching how `quark_patch.rs` stages Quark's
 //! own files: idempotent (safe to re-run), loud on a missing plugin-hook
 //! system rather than a silent no-op.
@@ -34,13 +34,13 @@ pub enum PluginStageOutcome {
     /// file was refreshed in place (kept in sync with whatever's in the
     /// local package store) but plugins.json itself wasn't rewritten.
     AlreadyStaged,
-    /// Staged, but this project's local CDRCA copy predates the
+    /// Staged, but this project's local Newbaru copy predates the
     /// plugin-hook system entirely — inert until the copy is updated.
     /// Same category as `QuarkPatchOutcome::PluginSystemNotPresent`.
     PluginSystemNotPresent,
     /// `node_modules/cdrca` isn't there — `npm install cdrca` must not
     /// have completed.
-    CdrcaNotFound(PathBuf),
+    NewbaruNotFound(PathBuf),
     /// The manifest's declared `entry` file doesn't exist in the
     /// downloaded/unpacked package directory.
     EntryFileNotFound(PathBuf),
@@ -64,9 +64,9 @@ pub fn stage_plugin(
     package_dir: &Path,
     manifest: &Manifest,
 ) -> Result<PluginStageOutcome> {
-    let cdrca_root = project_root.join("node_modules/cdrca");
-    if !cdrca_root.is_dir() {
-        return Ok(PluginStageOutcome::CdrcaNotFound(cdrca_root));
+    let newbaru_root = project_root.join("node_modules/cdrca");
+    if !newbaru_root.is_dir() {
+        return Ok(PluginStageOutcome::NewbaruNotFound(newbaru_root));
     }
 
     let entry_src = package_dir.join(&manifest.entry);
@@ -89,20 +89,20 @@ pub fn stage_plugin(
         )
     })?;
     // Also stage the plugin's own manifest alongside its entry file — NOT
-    // read by CDRCA's `plugin.js` host (which only ever wants plugin.js
+    // read by Newbaru's `plugin.js` host (which only ever wants plugin.js
     // itself), but read back later by `plugin_frontend_patch.rs`: a
     // `@useLib <thisPlugin>.<name>` directive resolves against this
     // plugin's declared `libraries` map first (see manifest.rs), and that
     // map has to be discoverable on disk without re-fetching from the
     // registry every time a project's frontend gets re-scanned.
     let manifest_json = serde_json::to_string_pretty(manifest)?;
-    std::fs::write(staged_dir.join("cdrca.json"), manifest_json)
-        .context("writing staged plugin's cdrca.json")?;
+    std::fs::write(staged_dir.join("newbaru.json"), manifest_json)
+        .context("writing staged plugin's newbaru.json")?;
 
     // Also stage every bundle this plugin declares itself under
     // `libraries` (paths relative to the plugin's own package root) —
     // `plugin_frontend_patch.rs` resolves a `@useLib <thisPlugin>.<name>`
-    // directive against the co-staged `cdrca.json` above, but the actual
+    // directive against the co-staged `newbaru.json` above, but the actual
     // FILE has to be here too, or resolution would succeed while staging
     // the real bundle silently failed.
     for (library_name, rel_path) in &manifest.libraries {
@@ -185,14 +185,14 @@ pub fn report_outcome(name: &str, outcome: &PluginStageOutcome) {
             eprintln!();
             eprintln!("*** WARNING: plugin \"{name}\" staged, but is NOT active yet ***");
             eprintln!(
-                "This project's local CDRCA copy (node_modules/cdrca) doesn't have the \
+                "This project's local Newbaru copy (node_modules/cdrca) doesn't have the \
                  plugin-hook system this plugin depends on (Back-end/Transpiler/plugin.js) — \
-                 re-run 'cdrca install cdrca' once this project's CDRCA copy is updated to a \
+                 re-run 'nbaru install newbaru' once this project's Newbaru copy is updated to a \
                  version that includes it."
             );
             eprintln!();
         }
-        PluginStageOutcome::CdrcaNotFound(path) => {
+        PluginStageOutcome::NewbaruNotFound(path) => {
             eprintln!();
             eprintln!("*** WARNING: plugin \"{name}\" could NOT be staged ***");
             eprintln!("Expected directory not found: {}", path.display());
@@ -325,14 +325,14 @@ mod tests {
     }
 
     #[test]
-    fn cdrca_not_found_is_reported() {
+    fn newbaru_not_found_is_reported() {
         let dir = tempfile::tempdir().unwrap();
         let pkg_dir = fake_package(dir.path());
         let manifest = fake_manifest("my-plugin");
         let outcome = stage_plugin(dir.path(), &pkg_dir, &manifest).unwrap();
         match outcome {
-            PluginStageOutcome::CdrcaNotFound(_) => {}
-            other => panic!("expected CdrcaNotFound, got {other:?}"),
+            PluginStageOutcome::NewbaruNotFound(_) => {}
+            other => panic!("expected NewbaruNotFound, got {other:?}"),
         }
     }
 
@@ -355,7 +355,7 @@ mod tests {
         assert_eq!(std::fs::read_to_string(staged_lib).unwrap(), "/* icons bundle */");
 
         let staged_manifest: Value = serde_json::from_str(
-            &std::fs::read_to_string(dir.path().join(PLUGINS_DIR_REL).join("my-plugin/cdrca.json")).unwrap(),
+            &std::fs::read_to_string(dir.path().join(PLUGINS_DIR_REL).join("my-plugin/newbaru.json")).unwrap(),
         )
         .unwrap();
         assert_eq!(staged_manifest["libraries"]["icons"], "dist-icons.js");

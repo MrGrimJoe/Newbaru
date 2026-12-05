@@ -1,6 +1,6 @@
-# cdrca-reactive-state
+# newbaru-reactive-state
 
-A lightweight reactive state + DOM data-binding plugin for CDRCA. No
+A lightweight reactive state + DOM data-binding plugin for Newbaru. No
 virtual DOM, no component system, no build step — declare some state,
 point HTML at it, and it stays in sync.
 
@@ -23,7 +23,7 @@ point HTML at it, and it stays in sync.
 - [Platform compatibility](#platform-compatibility)
 - [A complete small app](#a-complete-small-app)
 - [Limitations & what's deliberately NOT here](#limitations--whats-deliberately-not-here)
-- [Verified bugs found in CDRCA itself while building this](#verified-bugs-found-in-cdrca-itself-while-building-this)
+- [Verified bugs found in Newbaru itself while building this](#verified-bugs-found-in-newbaru-itself-while-building-this)
 
 ## What this solves
 
@@ -48,38 +48,38 @@ state count = 0
 
 `count` now updates `#count`'s text automatically, forever, no matter how
 many places change it. HTML stays completely normal HTML — no custom
-tags, no framework markup, just plain elements with `id`s that CDRCA
+tags, no framework markup, just plain elements with `id`s that Newbaru
 statements point at.
 
 ## Install
 
-This is a normal CDRCA ecosystem plugin (`type: "plugin"` in its
-`cdrca.json`), not a built-in like Quark — a project that doesn't use it
+This is a normal Newbaru ecosystem plugin (`type: "plugin"` in its
+`newbaru.json`), not a built-in like Quark — a project that doesn't use it
 needs nothing extra. Once published to the registry:
 
 ```
-cdrca install cdrca-reactive-state
+nbaru install newbaru-reactive-state
 ```
 
-`cdrca install` stages it into your project's local CDRCA runtime and
-records it in your lockfile (see [Verified bugs found in CDRCA
-itself](#verified-bugs-found-in-cdrca-itself-while-building-this) — a
-couple of small, real bugs in CDRCA's own plugin loader had to be patched
-locally for ANY plugin, including Quark, to actually work; `cdrca create`
-and `cdrca install` apply those automatically).
+`nbaru install` stages it into your project's local Newbaru runtime and
+records it in your lockfile (see [Verified bugs found in Newbaru
+itself](#verified-bugs-found-in-newbaru-itself-while-building-this) — a
+couple of small, real bugs in Newbaru's own plugin loader had to be patched
+locally for ANY plugin, including Quark, to actually work; `nbaru create`
+and `nbaru install` apply those automatically).
 
 You also need to load the small runtime file once, in your page:
 
 ```html
-<script src="node_modules/cdrca-reactive-state/runtime.js"></script>
+<script src="node_modules/newbaru-reactive-state/runtime.js"></script>
 ```
 
 (`runtime.js` has zero dependencies and doesn't need a bundler — it's a
 plain `<script>` tag.)
 
 In a project scaffolded by the CLI you don't write that tag yourself. Put
-`load cdrca-reactive-state.core` at the top of your `.cdrca` file and the CLI
-stages `runtime.js` for you. Add `load cdrca-reactive-state.store` and/or
+`load newbaru-reactive-state.core` at the top of your `.rz` file and the CLI
+stages `runtime.js` for you. Add `load newbaru-reactive-state.store` and/or
 `.query` after it if you use them (they need `core`, and `core` sorts first).
 
 ## State
@@ -91,7 +91,7 @@ state loading = false
 ```
 
 Declares a piece of reactive state with an initial value. State is stored
-in a single shared runtime store (`window.CDRCA.reactive`) — see
+in a single shared runtime store (`window.NEWBARU.reactive`) — see
 [Scoping](#scoping) for how to avoid name collisions across a larger app.
 
 Reading state in an expression is just using its name:
@@ -281,8 +281,8 @@ from each item:
 This is deliberately the whole feature. There's no per-item event
 syntax — `bind.list` clones real DOM nodes, so an ordinary inline
 `onclick="removeTodo(this)"` in the template, calling a plain function
-defined in a normal CDRCA `JS { ... }` block that uses
-`CDRCA.reactive.get`/`set`/`update` directly, works exactly as it would
+defined in a normal Newbaru `JS { ... }` block that uses
+`NEWBARU.reactive.get`/`set`/`update` directly, works exactly as it would
 anywhere else in HTML (per spec, `cloneNode` preserves inline
 event-handler attributes — MDN: "cloning a node copies all of its
 attributes and their values, including event listeners specified via
@@ -345,14 +345,14 @@ That's a hard, deliberate line, not an oversight — teaching this compiler
 real scoping would be most of the way to building a second JS parser, and
 that's exactly the kind of scope creep this plugin is trying to avoid.
 Anything past a flat read-arithmetic-and-calls expression belongs in a
-normal CDRCA `JS { ... }` block, defining a plain function that reads and
+normal Newbaru `JS { ... }` block, defining a plain function that reads and
 writes state directly:
 
 ```
 JS {
   function removeTodo(id) {
-    const todos = CDRCA.reactive.get("todos");
-    CDRCA.reactive.set("todos", todos.filter(t => t.id !== id));
+    const todos = NEWBARU.reactive.get("todos");
+    NEWBARU.reactive.set("todos", todos.filter(t => t.id !== id));
   }
 }
 ```
@@ -360,7 +360,7 @@ JS {
 ...and then called from an ordinary event or action: `@clearBtn click =>
 removeTodo(currentId)`. This is the same "drop into `JS {}` for anything
 beyond the mini-language" idea the prompt asked for, reusing a mechanism
-CDRCA already has rather than inventing a second event/expression
+Newbaru already has rather than inventing a second event/expression
 language.
 
 ## Lifecycle
@@ -401,10 +401,10 @@ works with the expression compiler above, no special syntax needed).
 
 **Known limitation:** true per-instance isolated scope (e.g. two
 independent copies of the same widget on one page, each with its own
-`count`) isn't supported — CDRCA's transpiler doesn't currently expose a
+`count`) isn't supported — Newbaru's transpiler doesn't currently expose a
 stable per-file or per-component identifier that a plugin could use to
 automatically namespace names. Documented here rather than solved with a
-naming-convention band-aid; a future version of CDRCA's plugin API
+naming-convention band-aid; a future version of Newbaru's plugin API
 exposing such an identifier would let this be added without any change to
 the directive syntax itself.
 
@@ -420,13 +420,13 @@ state error = null
 
 JS {
   function loadUsers() {
-    CDRCA.reactive.set("loading", true);
-    CDRCA.reactive.set("error", null);
+    NEWBARU.reactive.set("loading", true);
+    NEWBARU.reactive.set("error", null);
     fetch("/api/users")
       .then(r => r.json())
-      .then(data => CDRCA.reactive.set("users", data))
-      .catch(err => CDRCA.reactive.set("error", String(err)))
-      .finally(() => CDRCA.reactive.set("loading", false));
+      .then(data => NEWBARU.reactive.set("users", data))
+      .catch(err => NEWBARU.reactive.set("error", String(err)))
+      .finally(() => NEWBARU.reactive.set("loading", false));
   }
 }
 ```
@@ -447,7 +447,7 @@ with the bookkeeping done for you.
 ## Store
 
 `store <name> [persist=local|session|memory] [ttl=<duration>] = <initial>` is a
-real `.cdrca` statement (part of the core v2 grammar, not this plugin —
+real `.rz` statement (part of the core v2 grammar, not this plugin —
 see `docs/SYNTAX.md`), and the way to reach for this day to day:
 
 ```
@@ -492,7 +492,7 @@ should never be why your page fails to render.
 ## Query
 
 `query <name> [from=<source>] [cache=<duration>] [depends=[<names>]] =
-<fetcher>` is a real `.cdrca` statement (core v2 grammar, same family as
+<fetcher>` is a real `.rz` statement (core v2 grammar, same family as
 `store` above) — a reactive wrapper around exactly the `loading`/`data`/
 `error` pattern from **Async state** above, plus caching and automatic
 re-fetching, with nothing to call from a `JS {}` block for the plain case:
@@ -509,7 +509,7 @@ query users = fetch("/api/users").then(r => r.json())
 
 **One cell, not three.** `R.query()` creates a single reactive value —
 `{ data, loading, error }` — not three separately-named ones. This is
-deliberate, not a style choice: `users.loading` in a `.cdrca` expression
+deliberate, not a style choice: `users.loading` in a `.rz` expression
 compiles to plain JS property access on whatever `users` resolves to,
 the same way any `.foo` access would. A separately-registered cell
 literally named `"users.loading"` would need `R.val("users.loading")`
@@ -552,13 +552,13 @@ already had what it takes:
 
 (`button.primary` is Quark styling the element; `click =>` is this
 plugin's own existing event directive. Nothing about `R.query`/
-`R.refetch` required any new `.cdrca` syntax.)
+`R.refetch` required any new `.rz` syntax.)
 
 **Swapping in Firebase, or your own live server, later:** `R.query()`
 doesn't know anything about REST specifically — `R.registerSource(name,
 { get(config) })` is the whole adapter interface, and a plain `fetch`
 adapter is the only one built in. `source <name> = <adapter>` is the
-`.cdrca` statement form of registering one (same family as `store`/
+`.rz` statement form of registering one (same family as `store`/
 `query`); `from=<name>` on a `query` statement is how you then use it —
 after `from=`, `=` takes a plain config object (what the source's
 `get(config)` receives), not a fetcher expression:
@@ -591,7 +591,7 @@ side is any expression, same as `store`'s.)
 
 ## Storage integration (extension point)
 
-`CDRCA.reactive.subscribeAll(fn)` calls `fn({ name, value, oldValue })` on
+`NEWBARU.reactive.subscribeAll(fn)` calls `fn({ name, value, oldValue })` on
 **every** state/computed change, page-wide — the hook `R.store()` above
 is actually built on, added with zero changes to `runtime.js` itself.
 Anyone building their own persistence/sync layer for reactive state has
@@ -647,7 +647,7 @@ current or planned presets (`sidebar`, ...) collide with this.
 
 Quark controls presentation/component behavior; this plugin controls
 application data. Neither touches the other's territory — Quark never
-reads/writes `CDRCA.reactive` state, and this plugin never calls
+reads/writes `NEWBARU.reactive` state, and this plugin never calls
 `Quark.UI.mount`.
 
 ## Platform compatibility
@@ -655,7 +655,7 @@ reads/writes `CDRCA.reactive` state, and this plugin never calls
 `runtime.js` only uses standard DOM/`window` APIs (`document.getElementById`,
 `MutationObserver`, `addEventListener`, `classList`, `style`) — nothing
 specific to a particular browser engine. It works unmodified in a plain
-web page, a PWA, or a Tauri webview (CDRCA's planned native-app packaging
+web page, a PWA, or a Tauri webview (Newbaru's planned native-app packaging
 target), since all of those are real webviews with the same DOM APIs.
 
 ## A complete small app
@@ -704,7 +704,7 @@ computed remaining = countRemaining(todos)
 (`removeTodo`/`toggleTodo`, called from plain `onclick`/`onchange`
 attributes in the `<template>`, are defined in one small `JS {}` block —
 see the full file. That's the entire app: no build step, no framework,
-about 15 lines of CDRCA plus the HTML it points at.)
+about 15 lines of Newbaru plus the HTML it points at.)
 
 ## Limitations & what's deliberately NOT here
 
@@ -720,18 +720,18 @@ about 15 lines of CDRCA plus the HTML it points at.)
   loops/conditionals inside the template.
 - True per-instance/local scoping isn't supported yet (see
   [Scoping](#scoping)) — pending a stable per-component identifier from
-  CDRCA's own plugin API.
+  Newbaru's own plugin API.
 - No batching/coalescing of rapid synchronous updates — each `set()`
   notifies immediately. Fine at the scale tested (hundreds of bindings,
   see `tests/runtime.test.js`); a future version could add microtask
   batching if a real app needs it, without changing the directive syntax.
 
-## Verified bugs found in CDRCA itself while building this
+## Verified bugs found in Newbaru itself while building this
 
 None of these are specific to this plugin — they affect Quark and any
 future plugin equally, and #2 and #3 affect even a plain `JS { ... }`
 block with no plugin involved. Each was reproduced directly against
-this repo's actual CDRCA source before being patched; nothing here is
+this repo's actual Newbaru source before being patched; nothing here is
 guessed — including the one candidate bug below (originally numbered
 #3 in an earlier pass over this same investigation) that turned out
 **not** to apply to this repo once checked against its real source,
@@ -745,23 +745,23 @@ which is called out explicitly rather than silently dropped.
    `plugin.js` in this package and Quark's `plugin.js` template work
    around this by classifying tokens by the shape of their `.value`
    instead of trusting `.type`. Not patched at the source, since a plugin
-   can route around it without touching CDRCA's tokenizer.
+   can route around it without touching Newbaru's tokenizer.
 2. **`FullTranspiler.js`**: `reshapeToInps()` silently drops every
    top-level `JS_BLOCK` statement — the AST node both Quark and this
    plugin compile to, and what a plain `JS { ... }` block produces too —
    because `"JS_BLOCK"` was never one of the fixed keys its `inputs`
    object recognizes. Verified with no plugin involved: a bare `JS {
-   console.log("hi"); }` in a `.cdrca` file produces no trace of that
+   console.log("hi"); }` in a `.rz` file produces no trace of that
    code in current output. Already fixed at the source in this repo's
-   own bundled fallback CDRCA copy
-   (`cli/src/templates/cdrca-runtime/Back-end/Transpiler/FullTranspiler.js`)
+   own bundled fallback Newbaru copy
+   (`cli/src/templates/newbaru-runtime/Back-end/Transpiler/FullTranspiler.js`)
    before this investigation started; `cli/src/fulltranspiler_patch.rs`
    applies the same fix to a project's separately-installed
    `node_modules/cdrca` copy, for the case where a future published npm
    version has the plugin-hook system but not yet this fix.
 3. **Checked, does NOT apply here: plugin registration calling
    convention.** A previous pass over this same investigation (working
-   from an isolated copy of CDRCA's source, not this repo directly)
+   from an isolated copy of Newbaru's source, not this repo directly)
    flagged a mismatch between how `plugin.js`'s `initializePlugin` calls
    a loaded plugin's `module.exports` — `exported(sandboxedPlugin,
    exposedAPI)`, where `sandboxedPlugin` is `{ register: fn }` — and a
@@ -777,24 +777,24 @@ which is called out explicitly rather than silently dropped.
    included (`pluginAPI.register is not a function`), by swapping the
    object for a bare function. No Rust patch module exists for this
    because there is nothing to patch in this repo. If you're
-   integrating this plugin into a *different* CDRCA checkout that uses
+   integrating this plugin into a *different* Newbaru checkout that uses
    the other convention, re-check which side (the host, or each
    individual `plugin.js`) actually needs to change before reusing any
    fix verbatim — don't assume this repo's shape.
-4. **CLI (`install.rs`)**: `cdrca install <plugin>` downloads the package
+4. **CLI (`install.rs`)**: `nbaru install <plugin>` downloads the package
    and updates the lockfile, but never actually stages it into
    `Plugins/`+`plugins.json` — the piece that makes an installed plugin's
    hooks active. Added generically (not specific to this plugin) in
    `cli/src/plugin_stage.rs`, wired into `install.rs`.
 5. **`Parser.js` (`parseJSBlock` / PROP_DEF body)**: joins a raw `JS {
    ... }` block's tokens back into a code string with
-   `codeTokens.map(t => t.value).join("")` — no separator. Since CDRCA's
+   `codeTokens.map(t => t.value).join("")` — no separator. Since Newbaru's
    tokenizer doesn't preserve whitespace as tokens, this glues adjacent
    tokens together whenever the source had a space: `function foo(){
    return 1; }` comes back as `functionfoo(){return1;}` — a SyntaxError.
    This directly undermines the "drop into `JS {}` for anything past the
    mini-language" advice in [Expression language](#expression-language)
-   above. Fixed at the source in this repo's bundled fallback CDRCA copy
+   above. Fixed at the source in this repo's bundled fallback Newbaru copy
    (`Parser.js`'s new `joinTokenValues()` helper), and
    `cli/src/parser_spacing_patch.rs` applies the same fix to a project's
    separately-installed `node_modules/cdrca` copy. Not a blanket space
@@ -813,7 +813,7 @@ which is called out explicitly rather than silently dropped.
    second IIFE as an argument) — `TypeError: (intermediate value)(...) is
    not a function`. This breaks any file with more than one directive —
    i.e. almost any real file. Fixed at the source in this repo's bundled
-   fallback CDRCA copy, and `cli/src/js_block_semicolon_patch.rs` applies
+   fallback Newbaru copy, and `cli/src/js_block_semicolon_patch.rs` applies
    the same fix to a project's separately-installed `node_modules/cdrca`
    copy. Verified end-to-end: two directives back to back now produce
    output that passes `new Function()`.
@@ -833,7 +833,7 @@ checking the output actually executes (via a real DOM, through
 across this plugin's three test files
 (`plugin.test.js`/`runtime.test.js`/`integration.test.js`) pass against
 this repo's actual source, `node tests/run.js` from
-`plugins/cdrca-reactive-state/`.
+`plugins/newbaru-reactive-state/`.
 
 One additional, narrower finding surfaced while wiring up
 `plugin_stage.rs`, unrelated to any of the six above: `Permission::TrustedSys`

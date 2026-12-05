@@ -1,17 +1,17 @@
 # ember
 
-A motion/effects system for [CDRCA](https://github.com/ISLAH-org/CDRCA) —
+A motion/effects system for Newbaru —
 a real preset & easing registry, a genuine
 `requestAnimationFrame`-driven interpolation engine, and stagger/chain
 orchestration on top. A standalone plugin, independent of and not merged
-into any other CDRCA project.
+into any other Newbaru project.
 
 ```
 @heroCard fx slide-up smooth distance=40px duration=600ms
 @ctaButton fx pulse subtle duration=900ms
 ```
 
-A full runnable example: [examples/landing-hero.cdrca](./examples/landing-hero.cdrca).
+A full runnable example: [examples/landing-hero.rz](./examples/landing-hero.rz).
 
 ## Why this, and why this shape
 
@@ -45,12 +45,12 @@ So this is built to that shape, deliberately:
   interpolation math, real published easing-curve formulas, verified
   against known reference values, not approximated.
 
-One thing this ISN'T: reaching deeper into CDRCA's own transpiler AST
+One thing this ISN'T: reaching deeper into Newbaru's own transpiler AST
 than `campfire` did. That part turned out not to be the actual gap —
-verified directly against CDRCA's real `Back-end/Transpiler/Parser.js`:
-`PROP_USE`/`ACTION_USE`/`PROP_DEF`/`ACTION_DEF` are node types CDRCA's
+verified directly against Newbaru's real `Back-end/Transpiler/Parser.js`:
+`PROP_USE`/`ACTION_USE`/`PROP_DEF`/`ACTION_DEF` are node types Newbaru's
 own core transpiler has dedicated, hard-coded support for. A third-party
-plugin can't introduce a new one without CDRCA's own core supporting it
+plugin can't introduce a new one without Newbaru's own core supporting it
 — `JS_BLOCK` (the `customRule` hook) is the one integration surface any
 plugin actually has, Quark included. Real scale comes from what's built
 on top of that, not from a deeper hook.
@@ -131,8 +131,8 @@ own origin.
 
 ## Publishing your own preset pack
 
-This works exactly the way any third-party CDRCA library works — see
-`PLUGIN-DEVELOPMENT.md` in `cdrca-ready-for-the-real-world` for the full
+This works exactly the way any third-party Newbaru library works — see
+`PLUGIN-DEVELOPMENT.md` in `newbaru` for the full
 mechanism — applied here:
 
 ```json
@@ -158,26 +158,26 @@ bundles use.
 ## Building it, and adding it to a project
 
 Scaffolded and validated using
-[`cdrca-ready-for-the-real-world`](https://github.com/MrGrimJoe/cdrca-ready-for-the-real-world)
+[`newbaru`](https://github.com/MrGrimJoe/newbaru)
 as a *tool* — its documented plugin-hook contract, Quark/
-`cdrca-reactive-state`'s real source as reference implementations, and the
-real `cdrca` tokenizer (as a devDependency) — but it's not part of that
+`newbaru-reactive-state`'s real source as reference implementations, and the
+real `nbaru` tokenizer (as a devDependency) — but it's not part of that
 repo and doesn't depend on it at runtime.
 
 ```
-cdrca create app my-app
+nbaru create app my-app
 cd my-app
 ```
 
 Point that project's local package resolution at this directory (the
-same "test against a host app" step any new CDRCA plugin goes through
+same "test against a host app" step any new Newbaru plugin goes through
 before publishing), add `load ember.core` / `.presets` / `.easings` to
-a `.cdrca` file along with some `@id fx` statements, then `cdrca run`.
+a `.rz` file along with some `@id fx` statements, then `nbaru run`.
 
 ## What's actually verified
 
-- **Every statement's parsing** tested against the **real CDRCA
-  tokenizer** (`npm install cdrca`), the same way `cdrca-reactive-state`
+- **Every statement's parsing** tested against the **real Newbaru
+  tokenizer** (`npm install cdrca`), the same way `newbaru-reactive-state`
   tests itself — including a real regression the previous plugin in this
   series (`campfire`) also had to work around: `0xRRGGBB`-style literals
   and single-character identifiers don't tokenize the way you'd guess.
@@ -220,15 +220,15 @@ npm test
 prints `SKIPPED` and exits cleanly otherwise.)
 
 **What isn't verified, and can't be from here:** a true multi-plugin
-transpile through CDRCA's actual `Parser.js`/`FullTranspiler.js` — same
-honest gap `campfire` and `cdrca-reactive-state`'s own
+transpile through Newbaru's actual `Parser.js`/`FullTranspiler.js` — same
+honest gap `campfire` and `newbaru-reactive-state`'s own
 `integration.test.js` have, for the same reason (the currently-published
-`cdrca` npm package doesn't include the plugin-hook system yet). Not
+`nbaru` npm package doesn't include the plugin-hook system yet). Not
 specific to this plugin.
 
 ## Before you publish this
 
-- [ ] Fill in `author` in `cdrca.json` (left blank, not guessed)
+- [ ] Fill in `author` in `newbaru.json` (left blank, not guessed)
 - [ ] Add a real `icon.png` (none bundled — same gap `campfire` had)
 - [ ] Decide on a real `repository` URL
 

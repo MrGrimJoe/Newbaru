@@ -8,7 +8,7 @@ the full text. Short version: free to use and run, including
 commercially, with credit to MrMIB; no forking or derivative works
 without explicit permission in this README; the software itself can't
 be resold or repackaged. This is a decision about *this tooling repo*
-only — it says nothing about what license the CDRCA language itself
+only — it says nothing about what license the Newbaru language itself
 uses upstream; that's entirely Muhammad Ayyan's call in his own repo.
 
 ## The IOSLF framework
@@ -34,7 +34,7 @@ only to credit and point to the framework, not to claim it applies here.
 
 ### Why the manifest's `license` field can represent this
 
-The `cdrca.json` manifest's [`license` field](./MANIFEST-SPEC.md) is
+The `newbaru.json` manifest's [`license` field](./MANIFEST-SPEC.md) is
 deliberately free text rather than a closed enum of known license names.
 That's not specific to IOSLF — it's just what lets the field accurately
 represent whatever license a package author has actually adopted,

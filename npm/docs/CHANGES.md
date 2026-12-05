@@ -4,7 +4,7 @@
   first even when only a different library is explicitly `load`ed — previously `load
   ember.presets` alone staged `ember-presets.js` by itself, which refuses to run without
   `ember-core.js` already loaded. Caught by actually running a page, not by compiling source.
-- cdrca-reactive-state's expression compiler: `R` (the runtime alias itself) and reserved-word
+- newbaru-reactive-state's expression compiler: `R` (the runtime alias itself) and reserved-word
   operators (`new`, `typeof`, `instanceof`, `in`, `void`, `delete`) no longer get mis-rewritten as
   state reads; multi-character operators (`===`, `&&`, `=>`, etc.) are now tokenized as single
   units instead of being split with a space injected mid-operator; `bind.list` gained an optional
@@ -19,7 +19,7 @@ This zip contains three finished, verified phases of the syntax-and-project work
 `docs/design/LANGUAGE-PLAN.md`. Read that file first — it has the full plan, what's done, what
 isn't, and the decisions already made. This file is the practical merge/handoff summary.
 
-A separate line of work (`cdrca build web`, `build app --target exe|pwa`) is being done in another
+A separate line of work (`nbaru build web`, `build app --target exe|pwa`) is being done in another
 session. Nothing here touches `build.rs`. `create.rs`, `run.rs` and `main.rs` are touched, but only
 to add new module registrations and a page-ownership check — see below for exactly what.
 
@@ -42,31 +42,31 @@ upstream; those are your call, so they are untouched.
 
 **One workflow builds every installer.** New `.github/workflows/installers.yml` (runs on a `v*` tag
 or manually) calls `release.yml` (Windows) and `linux-installer.yml` (Linux) and gathers the results
-into a single artifact, `cdrca-installers-all`: `cdrca-installer.exe`, `cdrca-win32-x64.exe`, the
-`.deb`, the `.rpm`, `cdrca-installer-linux.tar.gz`, `cdrca-linux-x64`, and one `SHA256SUMS` covering
+into a single artifact, `newbaru-installers-all`: `newbaru-installer.exe`, `nbaru-win32-x64.exe`, the
+`.deb`, the `.rpm`, `newbaru-installer-linux.tar.gz`, `nbaru-linux-x64`, and one `SHA256SUMS` covering
 all of them. It fails if any of them is missing. On a tag the same set is attached to the release.
 `release.yml` and `linux-installer.yml` no longer publish anything themselves and no longer trigger
 on tag pushes (that would have attached everything twice); they still run on manual dispatch, and
-the Linux one still runs on pull requests. `release.yml` also always uploads `cdrca-win32-x64.exe`
+the Linux one still runs on pull requests. `release.yml` also always uploads `nbaru-win32-x64.exe`
 now (it was tag-only) and checks the tag against the `cli/Cargo.toml` version, as the Linux
 workflow already did.
 
-**The Windows installer said 0.1.0.** `cdrca-installer.iss` hard-coded it while the CLI is 0.2.6.
+**The Windows installer said 0.1.0.** `newbaru-installer.iss` hard-coded it while the CLI is 0.2.6.
 The workflow now passes the real version (`/DMyAppVersion`), and the installer's file properties
 carry it (`VersionInfoVersion`).
 
 **The logo, inside and on the installers.**
 - Windows: unchanged, it already had the logo as the installer's own icon, the wizard banners, the
-  Start Menu shortcut, and the `.cdrca` file icon.
-- Linux (new): the `.deb`, `.rpm` and tarball now install the logo too — a launcher icon, a "CDRCA"
-  applications-menu entry, and an icon for `.cdrca` files (MIME type `text/x-cdrca`). New files under
+  Start Menu shortcut, and the `.rz` file icon.
+- Linux (new): the `.deb`, `.rpm` and tarball now install the logo too — a launcher icon, a "Newbaru"
+  applications-menu entry, and an icon for `.rz` files (MIME type `text/x-newbaru`). New files under
   `installer/linux/`: `icons/` (48/64/128/256 px, cut from the one real logo by `make-icons.py`),
-  `cdrca.desktop`, `cdrca-mime.xml`, `postremove.sh`. `postinstall.sh` refreshes the desktop caches
+  `newbaru.desktop`, `newbaru-mime.xml`, `postremove.sh`. `postinstall.sh` refreshes the desktop caches
   and never fails an install. The tarball's `install.sh` does the same per user under
   `~/.local/share`. The CI smoke tests check the icons, launcher and file type after install and
   that they are gone after removal.
 - The VS Code extension (bundled in every installer) now has the logo as its icon
-  (`extension/icons/cdrca-logo.png`, `"icon"` in `extension/package.json`).
+  (`extension/icons/newbaru-logo.png`, `"icon"` in `extension/package.json`).
 
 Verified here: the CLI built, `nfpm` built the `.deb` and `.rpm`, the `.deb` installed, put the icons,
 launcher and file type in place, passed `desktop-file-validate`, and removed cleanly; `install.sh` ran
@@ -78,12 +78,12 @@ License v1.0); left as is, since the CLI's own manifest check expects `IOSL`.
 
 ## Fix — ember, campfire and reactive-state browser scripts are now bundled
 
-`cdrca_bundle.rs` only wrote each of these plugins' `plugin.js`, so their statements compiled but
-`Ember`, `Campfire` and `CDRCA.reactive` never existed on a served page. `BUNDLED_FILES` now also
-carries each plugin's `cdrca.json` and library files under `Plugins/<name>/`, which is where
+`newbaru_bundle.rs` only wrote each of these plugins' `plugin.js`, so their statements compiled but
+`Ember`, `Campfire` and `NEWBARU.reactive` never existed on a served page. `BUNDLED_FILES` now also
+carries each plugin's `newbaru.json` and library files under `Plugins/<name>/`, which is where
 `plugin_frontend_patch.rs` already looks when it resolves `load <plugin>.<library>`.
-`cdrca-reactive-state` gained a `core` library (`runtime.js`) so it loads before `store`/`query`.
-Use `load ember.core`, `load campfire.core`, `load cdrca-reactive-state.core`. New test:
+`newbaru-reactive-state` gained a `core` library (`runtime.js`) so it loads before `store`/`query`.
+Use `load ember.core`, `load campfire.core`, `load newbaru-reactive-state.core`. New test:
 `every_declared_library_is_bundled`. Not compiled here (no Rust toolchain): run `cargo test` or CI.
 
 ## 0.2.6 — npm package carries all docs; version bump
@@ -91,7 +91,7 @@ Use `load ember.core`, `load campfire.core`, `load cdrca-reactive-state.core`. N
 `cli/Cargo.toml`, `cli/Cargo.lock` and `npm/package.json` are now 0.2.6 (the npm postinstall
 downloads the release binary for its own exact version, so tag the release `v0.2.6`).
 `npm/docs/` now contains every guide, reference doc, plugin README and example (26 files),
-and `cdrca12 docs` reads them from disk instead of fetching from GitHub (`--online` still does).
+and `newbaru docs` reads them from disk instead of fetching from GitHub (`--online` still does).
 Run `node tools/sync-npm-docs.js` before `npm publish`; `--check` fails if it has drifted.
 
 ## Phase 1 — the v2 statement grammar
@@ -114,17 +114,17 @@ verified: `docs/guides/V2-SYNTAX.md` and `docs/design/LANGUAGE-PLAN.md` section 
 
 ## Phase 2 — a project owns its page
 
-`cdrca create app` now scaffolds a real page (`public/index.html`) alongside the `.cdrca` source,
-and `cdrca run` serves it: your HTML, CDRCA's runtime scripts added automatically, and your
-`.cdrca` files compiled on request so a browser refresh always shows your latest edit. Full guide:
+`nbaru create app` now scaffolds a real page (`public/index.html`) alongside the `.rz` source,
+and `nbaru run` serves it: your HTML, Newbaru's runtime scripts added automatically, and your
+`.rz` files compiled on request so a browser refresh always shows your latest edit. Full guide:
 `docs/guides/PROJECT-LAYOUT.md`.
 
-- **`cdrca.json` gains two optional, project-local fields** — `html` (one page) and `pages`
+- **`newbaru.json` gains two optional, project-local fields** — `html` (one page) and `pages`
   (several, each with its own optional program). Neither is part of the registry contract; a test
-  (`project_layout.rs`) pins that `cdrca publish` never sends them.
-- **A project without either field is untouched** — `cdrca run` starts the exact same preview
+  (`project_layout.rs`) pins that `nbaru publish` never sends them.
+- **A project without either field is untouched** — `nbaru run` starts the exact same preview
   server it always has.
-- **`background … from "file.cdrca"`** (phase 1's interim animations verb) now works end to end:
+- **`background … from "file.rz"`** (phase 1's interim animations verb) now works end to end:
   the other file is served as a compiled ES module at `/__cdrca/bg/<path>.js`.
 - **`import "…"` is now web-style**: relative to the file that says `import`, not the project root.
   It compiles to `@AddImport` rather than legacy `@IMPORT`, because a header-position `@IMPORT`
@@ -161,30 +161,30 @@ query  users from=main cache=60s depends=[searchText] = fetch("/api/users").then
 
 **New Rust modules** (registered in `main.rs`): `project_layout.rs` (reads/validates `html`/
 `pages`), `project_server.rs` (installs the server), plus `Plugins/grammar/plugin.js` (JS, bundled
-via `cdrca_bundle.rs`).
+via `newbaru_bundle.rs`).
 
 **Touched:**
 
 | File | Change |
 |---|---|
-| `cli/src/cdrca_bundle.rs` | +1 bundled file (`grammar/plugin.js`) beyond phase 1's `animations/plugin.js`; +4 completeness tests (a registered-but-unbundled plugin, a page `<script>` tag by exact case, or a relative `require` now fails the build) |
-| `cli/src/commands/create.rs` | scaffolds `public/index.html` from `templates/starter.html` and adds `html` to `cdrca.json` |
+| `cli/src/newbaru_bundle.rs` | +1 bundled file (`grammar/plugin.js`) beyond phase 1's `animations/plugin.js`; +4 completeness tests (a registered-but-unbundled plugin, a page `<script>` tag by exact case, or a relative `require` now fails the build) |
+| `cli/src/commands/create.rs` | scaffolds `public/index.html` from `templates/starter.html` and adds `html` to `newbaru.json` |
 | `cli/src/commands/run.rs` | starts the project server when `ProjectLayout::owns_page()`; otherwise unchanged |
 | `cli/src/quark_libscan.rs` | also recognises `load <plugin>.<lib>` (the v2 spelling of `@useLib`) |
 | `cli/src/quark_patch.rs` | +1 test: the two on-disk copies of every Quark file must be byte-identical (a real drift was caught and fixed by this) |
 | `cli/src/fulltranspiler_patch.rs` | recognises the bundled runtime's dedicated JS_BLOCK emission slot |
-| `templates/cdrca-runtime/Back-end/Transpiler/FullTranspiler.js` | `@IMPORT`/`@AddImport` circular-JSON crash fixed; JS blocks no longer emitted twice; `currentFile` threaded through so a plugin's `before parse` hook knows which project file it's looking at |
-| `templates/cdrca-runtime/Back-end/Transpiler/index.js` | resolves and passes `currentFile` |
-| `templates/cdrca-runtime/Back-end/Transpiler/Plugins/plugins.json` | `grammar` registered first |
-| `templates/cdrca-runtime/Back-end/Transpiler/Plugins/quark/plugin.js` **and** `templates/plugins/quark/plugin.js` | hyphenated modifiers (`full-width`) now parse — **both copies must always change together** |
-| `templates/cdrca-runtime/Back-end/Transpiler/Plugins/animations/plugin.js` | new `background [<id>] [from "<file>.cdrca"]` grammar |
-| `templates/cdrca-runtime/Back-end/Transpiler/Plugins/grammar/plugin.js` | +`store`/`source`/`query` directives (phase 3) |
-| `templates/cdrca-runtime/Front-end/Renderer.js` | can draw into a placed canvas; default (no `background`) path untouched |
-| `templates/cdrca-runtime/Front-end/Transpiler-Plugins/animations/animations-backdrop.js` | rewritten: page/element placement, resize watching, module loading |
-| `templates/cdrca-runtime/Front-end/index.html` | `parser.js` → `Parser.js` (case-sensitive, broke on non-Windows) |
-| `plugins/cdrca-reactive-state/tests/integration.test.js` | now works on a throwaway copy instead of rewriting whatever tree `CDRCA_RUNTIME_PATH` points at |
+| `templates/newbaru-runtime/Back-end/Transpiler/FullTranspiler.js` | `@IMPORT`/`@AddImport` circular-JSON crash fixed; JS blocks no longer emitted twice; `currentFile` threaded through so a plugin's `before parse` hook knows which project file it's looking at |
+| `templates/newbaru-runtime/Back-end/Transpiler/index.js` | resolves and passes `currentFile` |
+| `templates/newbaru-runtime/Back-end/Transpiler/Plugins/plugins.json` | `grammar` registered first |
+| `templates/newbaru-runtime/Back-end/Transpiler/Plugins/quark/plugin.js` **and** `templates/plugins/quark/plugin.js` | hyphenated modifiers (`full-width`) now parse — **both copies must always change together** |
+| `templates/newbaru-runtime/Back-end/Transpiler/Plugins/animations/plugin.js` | new `background [<id>] [from "<file>.rz"]` grammar |
+| `templates/newbaru-runtime/Back-end/Transpiler/Plugins/grammar/plugin.js` | +`store`/`source`/`query` directives (phase 3) |
+| `templates/newbaru-runtime/Front-end/Renderer.js` | can draw into a placed canvas; default (no `background`) path untouched |
+| `templates/newbaru-runtime/Front-end/Transpiler-Plugins/animations/animations-backdrop.js` | rewritten: page/element placement, resize watching, module loading |
+| `templates/newbaru-runtime/Front-end/index.html` | `parser.js` → `Parser.js` (case-sensitive, broke on non-Windows) |
+| `plugins/newbaru-reactive-state/tests/integration.test.js` | now works on a throwaway copy instead of rewriting whatever tree `NEWBARU_RUNTIME_PATH` points at |
 
-**New:** `templates/cdrca-runtime/project-server.js` (the server itself — plain Node, no
+**New:** `templates/newbaru-runtime/project-server.js` (the server itself — plain Node, no
 dependencies), `templates/starter.html`, `Plugins/grammar/` (plugin + tests),
 `tests/background.e2e.test.js`, `tests/project-server.test.js`,
 `Front-end/.../animations/tests/place.test.js`, `docs/guides/V2-SYNTAX.md`,
@@ -194,7 +194,7 @@ corpus diff, docs-example check, `verify-all.sh`).
 **Docs edited:** `ANIMATIONS-SYNTAX.md` (`background` section — it described a form that no longer
 exists and said there was no whole-page mode; now says all four forms work), `QUARK-SYNTAX.md` (a
 note pointing at the new spelling), `MANIFEST-SPEC.md` (the two new local-only fields),
-`CLI-COMMANDS.md` (`cdrca run`'s two server paths), `guides/README.md` (index).
+`CLI-COMMANDS.md` (`nbaru run`'s two server paths), `guides/README.md` (index).
 
 ## Things the next phase (or the `build web` line of work) should know
 
@@ -206,11 +206,11 @@ note pointing at the new spelling), `MANIFEST-SPEC.md` (the two new local-only f
 3. **A production/static build needs the same runtime scripts a served page gets** —
    `project_server.js`'s `runtimeScripts()` derives that list from the preview page in one place;
    worth reusing rather than re-deriving for `build web`'s output.
-4. **`background … from "x.cdrca"` needs a compiled module at `__cdrca/bg/<path>.js`.** For a
+4. **`background … from "x.rz"` needs a compiled module at `__cdrca/bg/<path>.js`.** For a
    static build, the natural mapping is `dist/__cdrca/bg/<path>.js`; the URL itself is built by one
    function, `Backdrop.programUrl`, in `animations-backdrop.js`.
 5. **Compile order:** the grammar plugin rewrites v2 syntax to legacy syntax before parsing, so
-   anything that calls `transpile()` gets it for free. Anything that reads `.cdrca` text another
+   anything that calls `transpile()` gets it for free. Anything that reads `.rz` text another
    way (a linter, a separate scanner) sees v2 statements unrewritten.
 
 ## Found and fixed on the way (each pinned by a test)
@@ -218,8 +218,8 @@ note pointing at the new spelling), `MANIFEST-SPEC.md` (the two new local-only f
 - A **documented** legacy form, `input.bordered.full-width`, was a parse error.
 - Quark's files exist in **two places** in this CLI and a fix had only reached one; a new test now
   fails whenever they drift.
-- The uploaded zip did not compile from a clean checkout — `cdrca_bundle.rs` embeds
-  `templates/cdrca-runtime/package-lock.json`, which the zip didn't contain. Restored from an
+- The uploaded zip did not compile from a clean checkout — `newbaru_bundle.rs` embeds
+  `templates/newbaru-runtime/package-lock.json`, which the zip didn't contain. Restored from an
   earlier zip's copy (the runtime's `package.json` is identical between the two, so it still
   matches). Worth checking that file is actually committed and that CI builds from a clean
   checkout — a missing embedded file is exactly the kind of thing that guard should catch.
@@ -238,6 +238,6 @@ note pointing at the new spelling), `MANIFEST-SPEC.md` (the two new local-only f
   transpiler too, not something this round introduced. Filed in the docs, not fixed.
 - ember, campfire, and the rest of animations (`object`, `action`, `scene.*`) have no v2 forms
   yet — phases 4–5 of the plan. (Reactive-state is done as of phase 3 — see above.)
-- No `cdrca migrate` yet.
+- No `nbaru migrate` yet.
 - A scaffolded project's page loads `quark-components.js` twice (the template's unconditional tags
   plus the CLI's staged block) — true before this work too; not confirmed to cause a problem.

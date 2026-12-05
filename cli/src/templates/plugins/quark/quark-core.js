@@ -290,7 +290,7 @@
     // --quark-accent. Extended here, backward-compatibly, to also accept
     // "family:<name>" (e.g. "family:soft"), which instead applies that
     // whole design family's token set scoped to this element via
-    // Quark.families — see quark-families.js. Every existing .cdrca file
+    // Quark.families — see quark-families.js. Every existing .rz file
     // that passes a plain color (hex, named color, rgb(...), ...) keeps
     // working exactly as before, since those never start with "family:".
     if (value) {
@@ -397,18 +397,18 @@
 
   // ---------------------------------------------------------------------
   // @useLib bookkeeping. Declaring a library does NOT load it at
-  // runtime — see docs/PLUGIN-LIBRARIES.md for why: a .cdrca file's
+  // runtime — see docs/PLUGIN-LIBRARIES.md for why: a .rz file's
   // generated code (including @useLib's own Quark.__declareLib(...) call)
   // all runs inside a single synchronous eval(), so there's no point
   // mid-script to pause and inject a <script> tag. The CLI instead
-  // statically scans .cdrca source for @useLib directives at
+  // statically scans .rz source for @useLib directives at
   // create/install time and stages only the referenced library
   // <script> tags into the page ahead of time (see
   // cli/src/quark_libscan.rs). __declareLib exists purely so a mount()
   // call can warn — at the point something actually goes wrong,
   // rather than silently no-op'ing — if a component's library was
   // apparently never declared, which usually means either the
-  // .cdrca file is missing its @useLib line or the CLI's static scan
+  // .rz file is missing its @useLib line or the CLI's static scan
   // didn't see it (e.g. it came from a dynamically-built fileSystem
   // rather than a file on disk).
   // ---------------------------------------------------------------------

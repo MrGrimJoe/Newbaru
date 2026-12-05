@@ -6,10 +6,10 @@ command -v update-mime-database >/dev/null 2>&1 && update-mime-database /usr/sha
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database /usr/share/applications >/dev/null 2>&1
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1
 if command -v code >/dev/null 2>&1; then
-  echo "cdrca: VS Code detected. Install the CDRCA extension with:"
+  echo "nbaru: VS Code detected. Install the Newbaru extension with:"
 else
-  echo "cdrca: to use the CDRCA VS Code extension, install it with:"
+  echo "nbaru: to use the Newbaru VS Code extension, install it with:"
 fi
-echo "         code --install-extension /usr/share/cdrca/cdrca-extension.vsix"
-echo "cdrca: run 'cdrca doctor' to check your setup."
+echo "         code --install-extension /usr/share/nbaru/newbaru-extension.vsix"
+echo "nbaru: run 'nbaru doctor' to check your setup."
 exit 0

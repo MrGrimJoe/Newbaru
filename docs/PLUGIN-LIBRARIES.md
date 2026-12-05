@@ -10,8 +10,8 @@ optional bundles on top of its required `quark-core.js` engine and
 each will likely have its own multi-file library set the same way.
 
 Unconditionally loading every bundle from every plugin into every
-project's page doesn't scale — most `.cdrca` files won't touch most of
-a given plugin's library surface. `load` is how a `.cdrca` file
+project's page doesn't scale — most `.rz` files won't touch most of
+a given plugin's library surface. `load` is how a `.rz` file
 declares which specific library bundles it actually needs, so only
 those get loaded into the page. (The rest of this doc talks about the
 directive's internals under its older name, `@useLib` — `load` compiles
@@ -35,7 +35,7 @@ load quark.components
 
 ## Why this is resolved statically, not at runtime
 
-CDRCA's real `Front-end/index.js` runs a `.cdrca` file's entire
+Newbaru's real `Front-end/index.js` runs a `.rz` file's entire
 transpiled output as a single synchronous `eval()` call
 (`updateRenderer`). Every directive in a file — including `@useLib`
 itself — compiles to code that runs inside that one `eval()`. There is
@@ -45,10 +45,10 @@ script — by the time any generated code executes, the page's `<script>`
 tags have already been decided.
 
 So library selection has to happen **before** the page ever loads, based
-on the actual `.cdrca` source text, not at eval-time. The CLI's
+on the actual `.rz` source text, not at eval-time. The CLI's
 `cli/src/quark_libscan.rs` does a plain, best-effort text scan for
-`@useLib` lines across every `.cdrca` file in a project (skipping
-`node_modules`) whenever `cdrca create app` or `cdrca install cdrca`
+`@useLib` lines across every `.rz` file in a project (skipping
+`node_modules`) whenever `nbaru create app` or `nbaru install newbaru`
 runs, and `cli/src/quark_patch.rs`'s `patch_quark_frontend()` uses the
 result to decide which library `<script>` tags to write into this
 project's local `Front-end/index.html` copy — see
@@ -57,7 +57,7 @@ that patch works and why it's a local, per-project patch in the first
 place.
 
 This means:
-- Adding a new `@useLib` line and re-running `cdrca install cdrca`
+- Adding a new `@useLib` line and re-running `nbaru install newbaru`
   picks up the newly-referenced library.
 - `Quark.UI.mount(...)` calls still work exactly the same either way —
   `@useLib` only affects which `<script>` tags exist on the page ahead
@@ -80,7 +80,7 @@ This call is a no-op with respect to loading anything — by the time it
 runs, the script tags are already fixed. What it's for: if
 `Quark.components.mount(...)` is ever called for a component whose
 library was apparently never declared (usually meaning either the
-`.cdrca` file is missing its `@useLib` line, or the CLI's static scan
+`.rz` file is missing its `@useLib` line, or the CLI's static scan
 never saw it — e.g. the file was built dynamically at runtime rather
 than read from disk), `Quark.__isLibDeclared(...)` gives future tooling
 a way to surface a clear warning instead of a silent, confusing
@@ -94,7 +94,7 @@ loading mechanism itself.
 plugin the same way Quark is (`manifest::BUILTIN_PLUGIN_NAMES`), staged
 into every project's `plugins.json` automatically. Unlike Quark, it
 doesn't declare a `libraries` map of its own yet — there's no
-`Plugins/animations/cdrca.json` for `@useLib animations.<n>` to resolve
+`Plugins/animations/newbaru.json` for `@useLib animations.<n>` to resolve
 against via path 1 (see `resolve_and_stage_one` in
 `plugin_frontend_patch.rs`). That means today, `@useLib animations.<n>`
 only resolves via path 2: an independently published `type: "library"`
@@ -105,7 +105,7 @@ fallback path has no allowlist gate, it just matches on plugin+library
 name against whatever's staged in `libraries.json`). If animations ever
 ships its own optional bundle (e.g. a curve/easing library), it'll get
 staged the normal way and start resolving via path 1 instead — no
-`.cdrca` file needs to change either way, since `@useLib` doesn't care
+`.rz` file needs to change either way, since `@useLib` doesn't care
 which of the two paths actually served it.
 
 ## Which of Quark's bundles need `@useLib`
@@ -119,10 +119,10 @@ Only the genuinely optional bundles need declaring:
 | `@useLib` name | File | Contents |
 |---|---|---|
 | `quark.components` | `quark-components.js` | The 27 built-in components (navbar, card, button, modal, etc.) — see [QUARK.md](./QUARK.md#component-reference) for the full list. |
-| `quark.templates` | `quark-templates.js` | Structural scaffolding helpers (`Quark.templates.scaffold(...)`) — optional even if you use components, since most `.cdrca` files author their own HTML structure directly. |
+| `quark.templates` | `quark-templates.js` | Structural scaffolding helpers (`Quark.templates.scaffold(...)`) — optional even if you use components, since most `.rz` files author their own HTML structure directly. |
 | `quark.families` | `quark-families.js` | Named design-token sets (`structured`/`soft`/`bold`) applicable whole-app (`Quark.families.setRoot(...)`) or per-component (`= family:<name>` in an `@id` directive) — see [QUARK.md](./QUARK.md#design-families-quarkfamilies). |
 
-A `.cdrca` file that only calls `Quark.UI.mount(...)` for components
+A `.rz` file that only calls `Quark.UI.mount(...)` for components
 needs `@useLib quark.components`; one that also uses the template
 scaffolding system needs both lines.
 
@@ -160,8 +160,8 @@ published after this — gets the generic path automatically, no code
 change anywhere else required. What a plugin author actually needs to
 do:
 
-1. **Declare `libraries` in `cdrca.json`** — `{ "<name>": "<path relative
-   to this manifest>" }`. `cdrca install <this-plugin>` stages both the
+1. **Declare `libraries` in `newbaru.json`** — `{ "<name>": "<path relative
+   to this manifest>" }`. `nbaru install <this-plugin>` stages both the
    entry (`plugin.js`) and every declared library file together (see
    `plugin_stage.rs`), and a co-staged copy of the manifest itself is
    what `plugin_frontend_patch.rs` reads back later to resolve
@@ -172,7 +172,7 @@ do:
    (Quark's `QUARK_LIBRARIES` pattern), so a typo gets a real parse-time
    error instead of `plugin_frontend_patch.rs`'s CLI-level "could NOT be
    resolved" warning (still loud, just later in the pipeline — a
-   `cdrca install`/`create`, not a transpile). Either is honest and
+   `nbaru install`/`create`, not a transpile). Either is honest and
    non-silent; a parse-time check is just an earlier one.
 
 ## `providesFor` — a library that isn't the plugin author's own
@@ -193,7 +193,7 @@ exists.
 }
 ```
 
-`entry` here is the built JS bundle itself, not a `.cdrca` source file.
+`entry` here is the built JS bundle itself, not a `.rz` source file.
 `providesFor.plugin` can name a real published `type: "plugin"` package,
 or one of a small built-in allowlist — `"quark"` and `"animations"`,
 since both ship inside the CLI rather than as a registry package —
@@ -203,11 +203,11 @@ outside that list isn't rejected; it just can't be confirmed by this
 offline check, and gets a "not a recognized built-in" note instead of
 silent acceptance — see `Manifest::validate()`. The actual `@useLib
 <name>.<library>` resolution (`plugin_frontend_patch.rs`) never checks
-this allowlist at all — it only decides what a `cdrca publish`/`install`
+this allowlist at all — it only decides what a `nbaru publish`/`install`
 of the *library* package itself prints, never whether the library
 loads.
 
-`cdrca install quark-icons` stages it via `library_stage.rs` into a
+`nbaru install quark-icons` stages it via `library_stage.rs` into a
 project-local index (`libraries.json`, the direct counterpart to
 `plugins.json`) rather than next to the plugin it targets — it has no
 natural home there, since the targeted plugin might not even be
@@ -219,7 +219,7 @@ matching name itself — see `plugin_frontend_patch.rs`'s
 
 ## Scaffolding a new plugin (with an optional library) from scratch
 
-`cdrca create plugin <name>` (optionally `--library <libraryName>`)
+`nbaru create plugin <name>` (optionally `--library <libraryName>`)
 scaffolds a starter `plugin.js` with the correct
 `module.exports = function (pluginAPI) { pluginAPI.register(...) }`
 shape already right — see plan-doc section 1.4 — plus, with `--library`,

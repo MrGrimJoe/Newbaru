@@ -1,7 +1,7 @@
-// plugin.js — CDRCA transpiler plugin entry point.
+// plugin.js — Newbaru transpiler plugin entry point.
 //
 // This shape is REQUIRED, not a style choice: `Back-end/Transpiler/plugin.js`
-// (CDRCA's real plugin host) calls your module.exports function as
+// (Newbaru's real plugin host) calls your module.exports function as
 // `exported(pluginAPI, hostAPI)`, where `pluginAPI` is an object with a
 // `.register(priority, hookType, hookProcess, callback)` method — NOT the
 // register function itself. Calling `pluginAPI(...)` directly, or assuming
@@ -18,10 +18,10 @@ module.exports = function (pluginAPI /*, hostAPI */) {
   // specific plugin you know is installed alongside yours.
   pluginAPI.register(0, "syntax", "customRule", myCustomRule);
 
-  // Every (hookType, hookProcess) pair CDRCA's real transpiler actually
+  // Every (hookType, hookProcess) pair Newbaru's real transpiler actually
   // calls pluginAPI.run(...) for, verified directly against the source
   // (Parser.js / Partial_transpiler.js / index.js) — register.rs's
-  // `uses` field in cdrca.json must list whichever of these you use, or
+  // `uses` field in newbaru.json must list whichever of these you use, or
   // your plugin gets permanently seized the first time it tries:
   //   syntax.beforeTokenize   syntax.afterTokenize
   //   syntax.afterParseNode   syntax.customRule      (the one above)
@@ -37,13 +37,13 @@ module.exports = function (pluginAPI /*, hostAPI */) {
   // See docs/PLUGIN-PERMISSIONS.md for what `uses` actually enforces.
 };
 
-// `customRule` is CDRCA's escape hatch for adding new statement syntax —
+// `customRule` is Newbaru's escape hatch for adding new statement syntax —
 // this is the same hook Quark uses for its own "@id preset.modifier"
 // directives (see templates/plugins/quark/plugin.js for a real, more
 // complete example of this exact hook).
 //
-// Called once per statement CDRCA's parser doesn't already recognize.
-// Return `undefined` if this statement isn't yours — CDRCA moves on to
+// Called once per statement Newbaru's parser doesn't already recognize.
+// Return `undefined` if this statement isn't yours — Newbaru moves on to
 // try another registered plugin, or falls through to its own built-in
 // parsing. Return an AST node object (with at least `newPosition`) if it
 // IS yours.
@@ -57,7 +57,7 @@ function myCustomRule(currentValue, ctx) {
   const { tokens, pos, token } = ctx || {};
 
   // TODO: replace this with your own statement-recognition logic. This
-  // stub never matches anything — it's here so `cdrca build app` doesn't
+  // stub never matches anything — it's here so `nbaru build app` doesn't
   // immediately error on an empty function, not as real starter behavior.
   if (!token) return undefined;
 

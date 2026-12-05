@@ -1,12 +1,12 @@
-//! Patches a project's locally-installed CDRCA copy — the one npm put in
-//! THIS project's own node_modules — so it honors a CDRCA_PORT env var
-//! instead of CDRCA's real hardcoded `const PORT = 3000;`
-//! (Back-end/Servers/main/index.js). Verified directly against CDRCA's
+//! Patches a project's locally-installed Newbaru copy — the one npm put in
+//! THIS project's own node_modules — so it honors a NEWBARU_PORT env var
+//! instead of Newbaru's real hardcoded `const PORT = 3000;`
+//! (Back-end/Servers/main/index.js). Verified directly against Newbaru's
 //! actual source: that env var is NOT honored upstream today.
 //!
 //! This is a local, per-project patch, same spirit as tools like
 //! patch-package: it modifies node_modules AFTER npm install, not the
-//! upstream package, Ayyan's repo, or any shared/global CDRCA install.
+//! upstream package, Ayyan's repo, or any shared/global Newbaru install.
 //! Deliberately chosen over asking for an upstream change or routing
 //! multiple projects through one singleton server.
 
@@ -15,14 +15,14 @@ use std::path::{Path, PathBuf};
 
 const TARGET_REL_PATH: &str = "node_modules/cdrca/Back-end/Servers/main/index.js";
 const ORIGINAL_LINE: &str = "const PORT = 3000;";
-const PATCHED_LINE: &str = "const PORT = process.env.CDRCA_PORT || 3000;";
-const PATCHED_MARKER: &str = "process.env.CDRCA_PORT";
+const PATCHED_LINE: &str = "const PORT = process.env.NEWBARU_PORT || 3000;";
+const PATCHED_MARKER: &str = "process.env.NEWBARU_PORT";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum PatchOutcome {
     Applied,
     AlreadyPatched,
-    /// The expected `const PORT = 3000;` line wasn't found — CDRCA's source
+    /// The expected `const PORT = 3000;` line wasn't found — Newbaru's source
     /// may have changed upstream. This is NOT treated as a silent no-op;
     /// callers must surface it loudly via report_outcome().
     TargetLineNotFound,
@@ -45,7 +45,7 @@ pub fn patch_port(project_root: &Path) -> Result<PatchOutcome> {
         .with_context(|| format!("reading {}", target.display()))?;
 
     // Idempotency: if this project's copy was already patched (e.g. a
-    // previous 'cdrca create app' or 'cdrca install cdrca' already ran
+    // previous 'nbaru create app' or 'nbaru install newbaru' already ran
     // this), skip re-patching rather than failing or double-patching.
     if contents.contains(PATCHED_MARKER) {
         return Ok(PatchOutcome::AlreadyPatched);
@@ -69,32 +69,32 @@ pub fn patch_port(project_root: &Path) -> Result<PatchOutcome> {
 pub fn report_outcome(outcome: &PatchOutcome) {
     match outcome {
         PatchOutcome::Applied => {
-            println!("Patched local CDRCA copy to honor CDRCA_PORT.");
+            println!("Patched local Newbaru copy to honor NEWBARU_PORT.");
         }
         PatchOutcome::AlreadyPatched => {
             // Expected steady state — nothing to report.
         }
         PatchOutcome::TargetLineNotFound => {
             eprintln!();
-            eprintln!("*** WARNING: CDRCA port patch could NOT be applied ***");
+            eprintln!("*** WARNING: Newbaru port patch could NOT be applied ***");
             eprintln!(
                 "Expected to find '{ORIGINAL_LINE}' in this project's node_modules/cdrca copy, \
                  but it wasn't there — CDRCA's source may have changed upstream since this patch \
                  was written."
             );
             eprintln!(
-                "'cdrca run' and 'cdrca build app' will NOT respect a per-project port until this \
-                 is revisited — this project falls back to CDRCA's hardcoded port (3000), meaning \
-                 only one CDRCA project can run at a time."
+                "'nbaru run' and 'nbaru build app' will NOT respect a per-project port until this \
+                 is revisited — this project falls back to Newbaru's hardcoded port (3000), meaning \
+                 only one Newbaru project can run at a time."
             );
             eprintln!();
         }
         PatchOutcome::FileNotFound(path) => {
             eprintln!();
-            eprintln!("*** WARNING: CDRCA port patch could NOT be applied ***");
+            eprintln!("*** WARNING: Newbaru port patch could NOT be applied ***");
             eprintln!("Expected file not found: {}", path.display());
             eprintln!(
-                "'cdrca run' and 'cdrca build app' will NOT respect a per-project port until this \
+                "'nbaru run' and 'nbaru build app' will NOT respect a per-project port until this \
                  is revisited."
             );
             eprintln!();

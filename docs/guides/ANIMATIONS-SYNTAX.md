@@ -3,16 +3,16 @@
 This is a tutorial and syntax reference for the **`animations`** plugin:
 the scene/prop/action grammar you write to declare what's on screen and
 how it moves — `object`, `action`, `prop`, `scene.background`, and the
-scene markers around all of it. If you're new to CDRCA entirely, start
+scene markers around all of it. If you're new to Newbaru entirely, start
 here — this is the grammar the [README](../../README.md)'s own quick
 example uses.
 
 **What this page is, and isn't:** this documents the *syntax the
 `animations` plugin recognizes* and how to use it effectively — not an
-exhaustive catalog of every built-in prop/method CDRCA ships
+exhaustive catalog of every built-in prop/method Newbaru ships
 (`BouncingSphere`, `RotatingCube`, and friends). Those live in, and are
 documented by, [the upstream CDRCA repo](https://github.com/ISLAH-org/CDRCA)
-— this repo bundles and runs CDRCA, it doesn't own the language or its
+— this repo bundles and runs Newbaru, it doesn't own the language or its
 built-in object library. What *is* this repo's own doing: `animations`
 used to be hardcoded directly into the transpiler; it's now a real,
 separate plugin (see [PLUGIN-DEVELOPMENT.md](./PLUGIN-DEVELOPMENT.md) if
@@ -23,7 +23,7 @@ scenes.
 
 ## The shape of a file
 
-Every `.cdrca` file's animation content lives inside a scene block:
+Every `.rz` file's animation content lives inside a scene block:
 
 ```
 !--- SCENE Main :: Bouncing balls demo ---
@@ -46,7 +46,7 @@ Everything below happens *inside* that block.
 object <name> = <Prop>(<constructor args>)
 ```
 
-`<Prop>` is one of CDRCA's built-in prop names (or a `prop` you defined
+`<Prop>` is one of Newbaru's built-in prop names (or a `prop` you defined
 yourself — see below). The parentheses take whatever constructor
 arguments that prop expects — could be empty, could be a color and a
 number, could be more.
@@ -163,8 +163,8 @@ be any JS expression your gradient helper expects.
 ```
 @page backdrop                              // whole page, THIS file's scene
 @heroSection backdrop                       // that element, THIS file's scene
-@page backdrop "bg.cdrca"                   // whole page, bg.cdrca's scene
-@heroSection backdrop "bg.cdrca"            // that element, bg.cdrca's scene
+@page backdrop "bg.rz"                   // whole page, bg.rz's scene
+@heroSection backdrop "bg.rz"            // that element, bg.rz's scene
 ```
 
 `backdrop` puts an animation **behind** your content — either the whole
@@ -173,7 +173,7 @@ same `@elementId` targeting Quark's directives use. It's an element rule,
 like any Quark `@id` statement.
 
 > **Status.** All four forms work end to end in a project with its own page
-> (`cdrca create app`, or `html`/`pages` in `cdrca.json` — see
+> (`nbaru create app`, or `html`/`pages` in `newbaru.json` — see
 > [PROJECT-LAYOUT.md](./PROJECT-LAYOUT.md)). Without a project page — a bare
 > `transpile()` call, or the original preview server — the two forms
 > **without a file** still work; the two **with a file** compile but have
@@ -193,14 +193,14 @@ Your scene is drawn behind the page instead of into the preview canvas.
 
 ### Another file's scene — a file path
 
-The file is a **`.cdrca` file inside your project**, relative to the project
-root (the same base as `entry` in `cdrca.json`) — not a URL, not an absolute
+The file is a **`.rz` file inside your project**, relative to the project
+root (the same base as `entry` in `newbaru.json`) — not a URL, not an absolute
 path, not `..`, and not a JavaScript file. That lets you build a background
 from scratch in one file and use it from another file where you are also
 working with Quark, keeping one main file that pulls the others together:
 
 ```
-@heroSection backdrop "src/backgrounds/stars.cdrca"
+@heroSection backdrop "src/backgrounds/stars.rz"
 ```
 
 A `.js` path (the form an earlier version documented) is a compile-time
@@ -248,9 +248,9 @@ while the window doesn't).
 
 ```
 animations: 'background hero banner' — 'hero banner' is not a valid element id. Use the id of the element, e.g. 'background heroSection' (no spaces or quotes).
-animations: expected a quoted .cdrca file path after 'background hero from', e.g. 'background hero from "bg.cdrca"'
-animations: 'a.js' — 'from' takes a .cdrca file (a background is another CDRCA scene); got a file that doesn't end in .cdrca
-animations: '../x.cdrca' — a background file must be inside this project ('..' is not allowed)
+animations: expected a quoted .rz file path after 'background hero from', e.g. 'background hero from "bg.rz"'
+animations: 'a.js' — 'from' takes a .rz file (a background is another Newbaru scene); got a file that doesn't end in .rz
+animations: '../x.rz' — a background file must be inside this project ('..' is not allowed)
 ```
 
 ## A complete example
@@ -310,8 +310,8 @@ file like this.
 | `prop ... abstracts` | `prop <name> abstracts=<other> { <code> }` | Extend an existing prop |
 | `scene.background` | `scene.background = <value>` | Set the scene background |
 | `scene.gradient` | `scene.gradient = <value>` | Set a gradient map |
-| `backdrop` | `@page backdrop ["<file>.cdrca"]` / `@<id> backdrop ["<file>.cdrca"]` | Put an animation behind the whole page or one element (the file forms need the project server) |
+| `backdrop` | `@page backdrop ["<file>.rz"]` / `@<id> backdrop ["<file>.rz"]` | Put an animation behind the whole page or one element (the file forms need the project server) |
 
 For the full built-in object/method catalog and everything about how
-CDRCA itself runs a scene once transpiled: [the upstream CDRCA
+CDRCA itself runs a scene once transpiled: [the original CDRCA
 repo](https://github.com/ISLAH-org/CDRCA).

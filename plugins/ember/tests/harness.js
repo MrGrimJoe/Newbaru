@@ -1,6 +1,6 @@
 // Tiny, dependency-free test harness. Run with:
 //   node tests/run.js
-// Same shape as cdrca-reactive-state's/campfire's own harness.js, with
+// Same shape as newbaru-reactive-state's/campfire's own harness.js, with
 // one addition: test() also accepts an async fn — needed because
 // ember-core.js's play()/wait() are genuinely Promise-based. Tests run
 // strictly SEQUENTIALLY (each chained onto the end of the previous one),

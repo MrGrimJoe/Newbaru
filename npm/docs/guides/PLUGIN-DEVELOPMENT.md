@@ -1,10 +1,10 @@
 # Building a plugin or library — a walkthrough
 
-This is a hands-on guide to creating your own CDRCA plugin (new `.cdrca`
+This is a hands-on guide to creating your own Newbaru plugin (new `.rz`
 statement syntax) or library (an optional bundle that extends an
 *existing* plugin — yours or someone else's, including the built-in
 `quark` and `animations` plugins). For the formal field-by-field spec of
-`cdrca.json`, see [MANIFEST-SPEC.md](../MANIFEST-SPEC.md). For the deep
+`newbaru.json`, see [MANIFEST-SPEC.md](../MANIFEST-SPEC.md). For the deep
 design behind `@useLib` resolution, see
 [PLUGIN-LIBRARIES.md](../PLUGIN-LIBRARIES.md). For exactly what each
 permission grants, see [PLUGIN-PERMISSIONS.md](../PLUGIN-PERMISSIONS.md).
@@ -14,29 +14,29 @@ This page ties those together into the order you'd actually work in.
 
 | `type` | What it is | You write |
 |---|---|---|
-| `"package"` | Plain `.cdrca` source someone `add import`s | `.cdrca` files |
+| `"package"` | Plain `.rz` source someone `add import`s | `.rz` files |
 | `"plugin"` | New statement syntax, hooked into the transpiler | `plugin.js` (+ optional library bundles) |
 | `"library"` | An optional bundle that extends a plugin that already exists | A browser-side JS bundle |
 
 This guide covers the second and third. If you just want to share
-reusable `.cdrca` source, you don't need any of this — `cdrca create app`,
-write your code, set `type: "package"` in `cdrca.json`, `cdrca publish`.
+reusable `.rz` source, you don't need any of this — `nbaru create app`,
+write your code, set `type: "package"` in `newbaru.json`, `nbaru publish`.
 
 ## Part 1 — writing a plugin
 
 ### Scaffold it
 
 ```
-cdrca create plugin mathcore
+nbaru create plugin mathcore
 ```
 
-This does **not** create a runnable project — a plugin has no `cdrca run`
+This does **not** create a runnable project — a plugin has no `nbaru run`
 of its own. It writes three things into `./mathcore/`:
 
-- **`cdrca.json`** — already filled in with `type: "plugin"`, `entry:
+- **`newbaru.json`** — already filled in with `type: "plugin"`, `entry:
   "plugin.js"`, and `uses: [["syntax","customRule"]]` matching the hook
   the starter registers for.
-- **`icon.png`** — the default CDRCA logo. Replace it before publishing.
+- **`icon.png`** — the default Newbaru logo. Replace it before publishing.
 - **`plugin.js`** — a starter that already has the one shape that matters
   most gotten right (see below), with a stub `customRule` that matches
   nothing yet — that's for you to write.
@@ -49,7 +49,7 @@ module.exports = function (pluginAPI /*, hostAPI */) {
 };
 ```
 
-CDRCA's real plugin host calls your module's export as
+Newbaru's real plugin host calls your module's export as
 `exported(pluginAPI, hostAPI)` — `pluginAPI` is an object with a
 `.register(priority, hookType, hookProcess, callback)` method, **not**
 the register function itself. This exact mismatch (calling `pluginAPI(...)`
@@ -65,10 +65,10 @@ run before or after a specific other one.
 
 ### Which hooks exist
 
-The full, verified list (checked directly against CDRCA's own source, not
+The full, verified list (checked directly against Newbaru's own source, not
 guessed) is in the scaffold's comments and in
 [MANIFEST-SPEC.md](../MANIFEST-SPEC.md). The one nearly every plugin
-wants is `syntax.customRule` — CDRCA's escape hatch for new statement
+wants is `syntax.customRule` — Newbaru's escape hatch for new statement
 syntax, called once per statement its own parser doesn't recognize. It's
 the same hook both `quark` and `animations` use for their own directives.
 
@@ -80,22 +80,22 @@ function myCustomRule(currentValue, ctx) {
 
   const { tokens, pos, token } = ctx || {};
 
-  if (!token) return undefined; // not your statement — let CDRCA try something else
+  if (!token) return undefined; // not your statement — let NEWBARU try something else
 
   // ...recognize your syntax, build and return an AST node with at
   // least `newPosition`...
 }
 ```
 
-Return `undefined` for anything that isn't yours — CDRCA falls through to
+Return `undefined` for anything that isn't yours — Newbaru falls through to
 the next registered plugin, then its own built-in parsing. Return a real
 node (with `newPosition`) only when you've actually matched your syntax.
 
 ### Declaring `uses` and `permissions` honestly
 
-`cdrca.json`'s `uses` array must list every `(hookType, hookProcess)`
+`newbaru.json`'s `uses` array must list every `(hookType, hookProcess)`
 pair you actually call `pluginAPI.register(...)` for — add a hook without
-updating `uses` and CDRCA's runtime **permanently seizes your plugin** the
+updating `uses` and Newbaru's runtime **permanently seizes your plugin** the
 first time it tries to register outside its declared list. Keep the two
 in sync as you add functionality, not just at the end.
 
@@ -115,14 +115,14 @@ reason).
 A plugin has no runtime of its own — you test it against a real host app:
 
 ```
-cdrca create app test-host
+nbaru create app test-host
 cd test-host
 ```
 
 Then point that host project's local package resolution at your plugin
 directory (before it's ever published, this means wiring your local
-store/lock file manually rather than a normal `cdrca install`) and write
-a `.cdrca` file that actually exercises your new syntax. Confirm it
+store/lock file manually rather than a normal `nbaru install`) and write
+a `.rz` file that actually exercises your new syntax. Confirm it
 transpiles and runs correctly end to end before you publish — the same
 standard this repo held Quark's own reference plugin to (a real
 integration test transpiling and running a live scene, not just a syntax
@@ -131,8 +131,8 @@ check).
 ### Publishing
 
 ```
-cdrca login      # once, opens a browser for GitHub OAuth
-cdrca publish     # validates cdrca.json, then sends it to the registry
+nbaru login      # once, opens a browser for GitHub OAuth
+nbaru publish     # validates newbaru.json, then sends it to the registry
 ```
 
 Validation runs first — valid semver, `entry` file actually exists, fields
@@ -146,11 +146,11 @@ sets, helpers) that not every user needs loaded, scaffold with `--library`
 instead of adding it later by hand:
 
 ```
-cdrca create plugin mathcore --library curves
+nbaru create plugin mathcore --library curves
 ```
 
 This adds a fourth file, `mathcore-curves.js`, already wired into
-`cdrca.json`'s `libraries` map (`{"curves": "mathcore-curves.js"}`), and
+`newbaru.json`'s `libraries` map (`{"curves": "mathcore-curves.js"}`), and
 follows the same pattern Quark's own bundles use — an IIFE, no top-level
 globals of its own, registering *into* your plugin's existing runtime
 namespace rather than declaring a new one:
@@ -178,7 +178,7 @@ A user pulls this in with:
 load mathcore.curves
 ```
 
-Unlike Quark, CDRCA's manifest schema has no "always load this core
+Unlike Quark, Newbaru's manifest schema has no "always load this core
 script" concept for a generic plugin. If you need one script to always
 load regardless of what else a user opts into, the common pattern is to
 name a bundle `"core"` and document that users should add
@@ -192,10 +192,10 @@ need to be the author of a plugin to extend it. This works today for
 package — including ones with an author who's never heard of you.
 
 ```
-cdrca create plugin quark-icons --library icons
+nbaru create plugin quark-icons --library icons
 ```
 
-Then in `quark-icons/cdrca.json`, set:
+Then in `quark-icons/newbaru.json`, set:
 
 ```json
 {
@@ -207,7 +207,7 @@ Then in `quark-icons/cdrca.json`, set:
 `providesFor.plugin` can name a real published `type: "plugin"` package,
 or one of this CLI's own built-ins — today, `"quark"` and `"animations"`,
 since both ship inside the CLI rather than as a registry package. Publish
-it the normal way (`cdrca publish`), and from then on, anyone's
+it the normal way (`nbaru publish`), and from then on, anyone's
 
 ```
 load quark.icons
@@ -217,7 +217,7 @@ resolves to *your* package, without Quark's own author needing to
 release anything or even know your library exists. The resolver doesn't
 care which of two paths actually serves a given `@useLib` — a plugin's
 own first-party bundle, or a third-party `providesFor` package — so
-nothing about how a `.cdrca` file writes `@useLib` ever needs to change
+nothing about how a `.rz` file writes `@useLib` ever needs to change
 either way.
 
 **A concrete example: a library for `animations`.** Unlike Quark,
@@ -226,7 +226,7 @@ either way.
 mechanism:
 
 ```
-cdrca create plugin animations-curves --library easing
+nbaru create plugin animations-curves --library easing
 ```
 
 ```json
@@ -237,11 +237,11 @@ cdrca create plugin animations-curves --library easing
 ```
 
 Publish it, and `@useLib animations.easing` works for anyone, immediately
-— no changes needed anywhere else in this repo or CDRCA itself.
+— no changes needed anywhere else in this repo or Newbaru itself.
 
 ## Checklist before you publish anything
 
-- [ ] `uses` in `cdrca.json` matches every `pluginAPI.register(...)` call,
+- [ ] `uses` in `newbaru.json` matches every `pluginAPI.register(...)` call,
       exactly
 - [ ] `permissions` lists only what you actually need, and nothing you
       added "just in case"
@@ -250,9 +250,9 @@ Publish it, and `@useLib animations.easing` works for anyone, immediately
       not just "it parses"
 - [ ] If this is a library, `providesFor.plugin`/`providesFor.library`
       match what you intend users to type after `@useLib`
-- [ ] `cdrca.json`'s `version` follows semver, and you've actually
+- [ ] `newbaru.json`'s `version` follows semver, and you've actually
       bumped it if this is an update to something already published
-- [ ] If your plugin adds new `.cdrca` syntax, it follows
+- [ ] If your plugin adds new `.rz` syntax, it follows
       [SYNTAX-STYLE-GUIDE.md](./SYNTAX-STYLE-GUIDE.md) — `@id` for
       targeting an element, bare verb-first otherwise, `with {}` only
       for genuinely structured params

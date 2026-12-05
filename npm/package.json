@@ -1,25 +1,31 @@
 {
-  "name": "cdrca12",
+  "name": "newbaru",
   "version": "0.2.9",
-  "description": "CLI wrapper for CDRCA tooling -- downloads the prebuilt cdrca binary from GitHub Releases on install. Windows and Linux.",
+  "description": "CLI wrapper for the Newbaru language tooling -- downloads the prebuilt nbaru binary from GitHub Releases on install. Windows and Linux.",
   "license": "SEE LICENSE IN LICENSE.md",
   "author": {
     "name": "MrMIB"
   },
-  "homepage": "https://github.com/MrGrimJoe/cdrca-ready-for-the-real-world#readme",
+  "homepage": "https://github.com/MrGrimJoe/newbaru#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/MrGrimJoe/cdrca-ready-for-the-real-world.git"
+    "url": "git+https://github.com/MrGrimJoe/newbaru.git"
   },
   "bugs": {
-    "url": "https://github.com/MrGrimJoe/cdrca-ready-for-the-real-world/issues"
+    "url": "https://github.com/MrGrimJoe/newbaru/issues"
   },
   "keywords": [
-    "cdrca",
-    "cli"
+    "newbaru",
+    "nbaru",
+    "cli",
+    "dsl",
+    "transpiler",
+    "web",
+    "declarative"
   ],
   "bin": {
-    "cdrca12": "bin/cdrca.js"
+    "nbaru": "bin/newbaru.js",
+    "newbaru": "bin/newbaru.js"
   },
   "files": [
     "bin/",

@@ -29,8 +29,8 @@ rewrite needed:
 @mainNav navbar.floating
 ```
 
-Quark ships with every project automatically — `cdrca create app` and
-`cdrca install cdrca` both stage it for you. You never install it
+Quark ships with every project automatically — `nbaru create app` and
+`nbaru install newbaru` both stage it for you. You never install it
 separately and there's no permission prompt for it.
 
 **This page is the tutorial and syntax reference** — how to use Quark
@@ -93,7 +93,7 @@ load quark.families
 Most files that use components at all just need the first line. You don't
 need to declare the engine itself (`quark-core.js`) or the compatibility
 shim (`quark-ui.js`) — those load unconditionally. After adding a new
-`load` line, re-run `cdrca install cdrca` (or `cdrca create app` picks
+`load` line, re-run `nbaru install newbaru` (or `nbaru create app` picks
 it up automatically on a fresh project) so the CLI re-scans your source
 and updates which `<script>` tags get written into the page.
 

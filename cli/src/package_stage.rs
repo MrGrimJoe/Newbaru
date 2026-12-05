@@ -1,41 +1,41 @@
-//! Wires an installed `type: "package"` package (a reusable `.cdrca`
+//! Wires an installed `type: "package"` package (a reusable `.rz`
 //! source library another project's `add import`/`use` should be able to
-//! reference) onto disk in the CONSUMING project — `cdrca install
+//! reference) onto disk in the CONSUMING project — `nbaru install
 //! <package>` had the same gap for packages that it had for plugins (see
 //! `plugin_stage.rs`): downloaded, checksummed, extracted into the local
 //! store, and locked — but never actually placed anywhere the consuming
-//! project's own `.cdrca` source could get at it.
+//! project's own `.rz` source could get at it.
 //!
 //! **What this fixes, and what it deliberately does NOT claim to fix:**
-//! this stages the package's full `.cdrca` source tree into a
+//! this stages the package's full `.rz` source tree into a
 //! predictable, conventional location on disk
-//! (`cdrca_packages/<name>/` at the project root, mirroring how
+//! (`newbaru_packages/<name>/` at the project root, mirroring how
 //! `node_modules/<name>/` works for npm). That much is verified: the
 //! files really do land there, byte-for-byte, idempotently, same as
 //! every other patch in this codebase.
 //!
 //! What's genuinely UNCONFIRMED — checked directly, not glossed over —
-//! is how CDRCA's own `add import <path>` statement is supposed to find
+//! is how Newbaru's own `add import <path>` statement is supposed to find
 //! them from there. Tracing the real bundled runtime
 //! (`Back-end/Transpiler/index.js`'s `getVFScontent`/`mainMultiFile`,
 //! `Back-end/Servers/main/index.js`'s `handleAPI`) shows the `VFS`
 //! (`fileSystem`) that `add import` resolves paths against is supplied
 //! PER-REQUEST by whatever calls `transpiler.transpile(...)` — in
-//! `cdrca run`'s case, a browser-side editor POSTing to `/api/transpileCDRCA`
+//! `nbaru run`'s case, a browser-side editor POSTing to `/api/transpileNewbaru`
 //! — not built by any recursive disk scan anywhere in this bundled
-//! runtime. There is no code path in the currently-bundled CDRCA copy
-//! that reads `cdrca_packages/` (or any other directory) off disk and
+//! runtime. There is no code path in the currently-bundled Newbaru copy
+//! that reads `newbaru_packages/` (or any other directory) off disk and
 //! folds it into that VFS automatically. This is the same category of
 //! gap as `QuarkPatchOutcome::PluginSystemNotPresent` — a real limitation
-//! in CDRCA itself (or in what's confirmed about it), not a bug in this
+//! in Newbaru itself (or in what's confirmed about it), not a bug in this
 //! staging step — and needs to be surfaced the same way: loudly, not
 //! silently assumed away. See docs/REACTIVE-STATE.md and
 //! docs/PLUGIN-LIBRARIES.md for the same pattern elsewhere in this repo.
 //!
-//! Net effect today: `cdrca install <package>` now leaves the package's
+//! Net effect today: `nbaru install <package>` now leaves the package's
 //! source somewhere real and inspectable, which is strictly better than
 //! before (nothing existed on disk in the project at all), but a
-//! `.cdrca` file's `add import "cdrca_packages/<name>/<entry>"` is NOT
+//! `.rz` file's `add import "newbaru_packages/<name>/<entry>"` is NOT
 //! yet confirmed to work end-to-end against a real transpile — that
 //! needs verifying against an actual editor-driven VFS build once one is
 //! available to test against, not assumed from reading source alone.
@@ -44,7 +44,7 @@ use crate::manifest::Manifest;
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 
-pub(crate) const PACKAGES_DIR_REL: &str = "cdrca_packages";
+pub(crate) const PACKAGES_DIR_REL: &str = "newbaru_packages";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum PackageStageOutcome {
@@ -65,8 +65,8 @@ impl PackageStageOutcome {
 
 /// `package_dir` is the local store directory this package was just
 /// unpacked into (what `Store::package_dir` returns) — copied in full
-/// (not just `entry`) into `<project_root>/cdrca_packages/<name>/`, since
-/// a package may reference its own other `.cdrca` files via relative
+/// (not just `entry`) into `<project_root>/newbaru_packages/<name>/`, since
+/// a package may reference its own other `.rz` files via relative
 /// `add import` paths internally.
 pub fn stage_package(project_root: &Path, package_dir: &Path, manifest: &Manifest) -> Result<PackageStageOutcome> {
     let entry_src = package_dir.join(&manifest.entry);
@@ -110,8 +110,8 @@ pub fn report_outcome(name: &str, outcome: &PackageStageOutcome) {
     match outcome {
         PackageStageOutcome::Applied => {
             println!(
-                "Staged package \"{name}\" source into cdrca_packages/{name}/. NOTE: whether \
-                 CDRCA's real `add import` VFS mechanism actually picks this up from disk is \
+                "Staged package \"{name}\" source into newbaru_packages/{name}/. NOTE: whether \
+                 Newbaru's real `add import` VFS mechanism actually picks this up from disk is \
                  NOT yet confirmed against a real transpile — see plugin_stage.rs's sibling \
                  module docs (package_stage.rs) for exactly what's verified and what isn't."
             );
@@ -141,7 +141,7 @@ mod tests {
             version: "1.0.0".to_string(),
             description: "test package".to_string(),
             package_type: PackageType::Package,
-            entry: "src/main.cdrca".to_string(),
+            entry: "src/main.rz".to_string(),
             icon: "icon.png".to_string(),
             author: "tester".to_string(),
             license: "IOSL".to_string(),
@@ -157,8 +157,8 @@ mod tests {
     fn fake_package(dir: &Path) -> PathBuf {
         let pkg_dir = dir.join("pkg-store/calculastic/1.0.0");
         std::fs::create_dir_all(pkg_dir.join("src")).unwrap();
-        std::fs::write(pkg_dir.join("src/main.cdrca"), "!--- SCENE Main ---\n!---END---\n").unwrap();
-        std::fs::write(pkg_dir.join("cdrca.json"), "{}").unwrap();
+        std::fs::write(pkg_dir.join("src/main.rz"), "!--- SCENE Main ---\n!---END---\n").unwrap();
+        std::fs::write(pkg_dir.join("newbaru.json"), "{}").unwrap();
         pkg_dir
     }
 
@@ -171,9 +171,9 @@ mod tests {
         let outcome = stage_package(dir.path(), &pkg_dir, &manifest).unwrap();
         assert_eq!(outcome, PackageStageOutcome::Applied);
 
-        let staged_entry = dir.path().join("cdrca_packages/calculastic/src/main.cdrca");
+        let staged_entry = dir.path().join("newbaru_packages/calculastic/src/main.rz");
         assert!(staged_entry.is_file());
-        assert!(dir.path().join("cdrca_packages/calculastic/cdrca.json").is_file());
+        assert!(dir.path().join("newbaru_packages/calculastic/newbaru.json").is_file());
     }
 
     #[test]
@@ -185,7 +185,7 @@ mod tests {
 
         // Simulate a stale file left over from a previous, different
         // version of the package.
-        let stale = dir.path().join("cdrca_packages/calculastic/old-file.cdrca");
+        let stale = dir.path().join("newbaru_packages/calculastic/old-file.rz");
         std::fs::write(&stale, "leftover").unwrap();
 
         stage_package(dir.path(), &pkg_dir, &manifest).unwrap();

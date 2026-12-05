@@ -1,10 +1,10 @@
-//! Patches a project's locally-installed CDRCA copy so `FullTranspiler.js`'s
+//! Patches a project's locally-installed Newbaru copy so `FullTranspiler.js`'s
 //! `reshapeToInps()` recognizes `JS_BLOCK` as an input key instead of
 //! silently dropping every top-level JS_BLOCK statement.
 //!
 //! Verified bug (see docs/REACTIVE-STATE.md, bug #2): `reshapeToInps()`
 //! builds an `inputs` object with a fixed set of recognized AST node
-//! types. `"JS_BLOCK"` — the node BOTH Quark and cdrca-reactive-state
+//! types. `"JS_BLOCK"` — the node BOTH Quark and newbaru-reactive-state
 //! compile every directive down to, and what a plain `JS { ... }` block
 //! produces too — was never one of them, so every JS_BLOCK statement was
 //! silently discarded before it ever reached codegen. Reproduces with
@@ -12,8 +12,8 @@
 //! adding `"JS_BLOCK"` to the placeholder group already used for
 //! `ACTION_DEF`/`PROP_DEF`/`PROP_USE`/`ACTION_USE`.
 //!
-//! This CLI's own bundled fallback copy of CDRCA
-//! (`cli/src/templates/cdrca-runtime/Back-end/Transpiler/FullTranspiler.js`)
+//! This CLI's own bundled fallback copy of Newbaru
+//! (`cli/src/templates/newbaru-runtime/Back-end/Transpiler/FullTranspiler.js`)
 //! is already fixed at the source — this has been true since before this
 //! patch module existed. This patch exists for the OTHER case: a project
 //! whose `npm install cdrca` pulled in a real, plugin-system-having
@@ -104,21 +104,21 @@ pub fn patch_js_block_output(project_root: &Path) -> Result<FullTranspilerPatchO
 pub fn report_outcome(outcome: &FullTranspilerPatchOutcome) {
     match outcome {
         FullTranspilerPatchOutcome::Applied => {
-            println!("Patched local CDRCA copy: JS_BLOCK-dropped-by-reshapeToInps fix.");
+            println!("Patched local Newbaru copy: JS_BLOCK-dropped-by-reshapeToInps fix.");
         }
         FullTranspilerPatchOutcome::AlreadyPatched => {
             // Expected steady state — nothing to report.
         }
         FullTranspilerPatchOutcome::TargetSpotsNotFound => {
             eprintln!();
-            eprintln!("*** WARNING: CDRCA FullTranspiler.js JS_BLOCK patch could NOT be applied ***");
+            eprintln!("*** WARNING: Newbaru FullTranspiler.js JS_BLOCK patch could NOT be applied ***");
             eprintln!(
                 "Expected code shape not found in this project's node_modules/cdrca copy of \
                  FullTranspiler.js — CDRCA's source may have changed upstream since this patch \
                  was written."
             );
             eprintln!(
-                "Every JS_BLOCK-producing statement (Quark, cdrca-reactive-state, or a plain \
+                "Every JS_BLOCK-producing statement (Quark, newbaru-reactive-state, or a plain \
                  'JS {{ ... }}' block) will be silently dropped from generated output until this \
                  is revisited."
             );
@@ -126,7 +126,7 @@ pub fn report_outcome(outcome: &FullTranspilerPatchOutcome) {
         }
         FullTranspilerPatchOutcome::FileNotFound(path) => {
             eprintln!();
-            eprintln!("*** WARNING: CDRCA FullTranspiler.js JS_BLOCK patch could NOT be applied ***");
+            eprintln!("*** WARNING: Newbaru FullTranspiler.js JS_BLOCK patch could NOT be applied ***");
             eprintln!("Expected file not found: {}", path.display());
             eprintln!();
         }

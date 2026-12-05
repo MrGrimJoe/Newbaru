@@ -10,7 +10,7 @@ use crate::manifest::PackageType;
 use crate::package_stage;
 use crate::parser_spacing_patch;
 use crate::patch;
-use crate::cdrca_bundle;
+use crate::newbaru_bundle;
 use crate::plugin_frontend_patch;
 use crate::plugin_stage;
 use crate::project_state::ProjectState;
@@ -18,12 +18,12 @@ use crate::quark_patch;
 use crate::registry::RegistryClient;
 use crate::store::Store;
 
-/// `cdrca install <package>[@version]`, or `cdrca install <path>.mrmib` /
+/// `nbaru install <package>[@version]`, or `nbaru install <path>.ba` /
 /// `<path>.tar.gz` to side-load a local archive instead of going through
-/// the registry — the counterpart to `cdrca export`/`cdrca pack`: what one
+/// the registry — the counterpart to `nbaru export`/`nbaru pack`: what one
 /// project exports, another can install directly, no publish step needed.
 pub async fn run(spec: &str, project_root: &Path) -> Result<()> {
-    if spec.ends_with(".mrmib") || spec.ends_with(".tar.gz") {
+    if spec.ends_with(".ba") || spec.ends_with(".tar.gz") {
         return install_local_archive(spec, project_root).await;
     }
 
@@ -32,12 +32,12 @@ pub async fn run(spec: &str, project_root: &Path) -> Result<()> {
         None => (spec, None),
     };
 
-    // The CDRCA language runtime itself is a real npm package, not part of
+    // The Newbaru language runtime itself is a real npm package, not part of
     // the ecosystem registry — reinstalling/updating it goes through npm
     // directly and re-applies the port patch, rather than the registry flow
     // below (which is for ecosystem packages/plugins/apps only).
-    if name == "cdrca" {
-        return reinstall_cdrca_runtime(project_root, version_req).await;
+    if name == "newbaru" {
+        return reinstall_newbaru_runtime(project_root, version_req).await;
     }
 
     let client = RegistryClient::new(crate::auth::load_token()?);
@@ -137,9 +137,9 @@ pub async fn run(spec: &str, project_root: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Installs directly from a local `.mrmib` archive (or a plain
+/// Installs directly from a local `.ba` archive (or a plain
 /// registry-shaped `.tar.gz`, in case someone kept one around from before
-/// `.mrmib` existed) instead of resolving through the registry. Reuses
+/// `.ba` existed) instead of resolving through the registry. Reuses
 /// every staging/lockfile step `run()` already does for a registry
 /// install by extracting into the exact same content-addressed store
 /// location a registry download would have used, so nothing downstream
@@ -150,10 +150,10 @@ async fn install_local_archive(path_str: &str, project_root: &Path) -> Result<()
         bail!("'{path_str}' does not exist");
     }
 
-    let manifest = if path_str.ends_with(".mrmib") {
-        crate::mrmib::verify_payload_hash(archive_path)
+    let manifest = if path_str.ends_with(".ba") {
+        crate::ba::verify_payload_hash(archive_path)
             .context("archive failed integrity verification — refusing to install")?;
-        crate::mrmib::read_meta(archive_path)?.manifest
+        crate::ba::read_meta(archive_path)?.manifest
     } else {
         // Plain .tar.gz: no self-contained meta entry to read a manifest
         // from ahead of extraction, so peek by extracting to a throwaway
@@ -167,7 +167,7 @@ async fn install_local_archive(path_str: &str, project_root: &Path) -> Result<()
         let decompressed = flate2::read::GzDecoder::new(file);
         let mut archive = tar::Archive::new(decompressed);
         archive.unpack(peek_dir.path())?;
-        crate::manifest::Manifest::load(&peek_dir.path().join("cdrca.json"))?
+        crate::manifest::Manifest::load(&peek_dir.path().join("newbaru.json"))?
     };
     manifest.validate()?;
 
@@ -179,16 +179,16 @@ async fn install_local_archive(path_str: &str, project_root: &Path) -> Result<()
     let package_dir = if store.is_installed(&manifest.name, &manifest.version) {
         println!("{}@{} is already installed.", manifest.name, manifest.version);
         store.package_dir(&manifest.name, &manifest.version)
-    } else if path_str.ends_with(".mrmib") {
+    } else if path_str.ends_with(".ba") {
         // install_from_tarball expects a plain .tar.gz on disk (it decides
         // format by content, not extension — flate2/tar don't care what
         // the file is named), but its atomic extract-to-temp-then-rename
-        // still wraps the raw payload we need, not the .mrmib-meta.json
+        // still wraps the raw payload we need, not the .ba-meta.json
         // wrapper — so decompress into a throwaway .tar.gz first, then let
         // the store handle the atomic install exactly like any other one.
         let payload_tmp = tempfile::tempdir()?;
         let extracted = payload_tmp.path().join("payload");
-        crate::mrmib::extract_payload(archive_path, &extracted)?;
+        crate::ba::extract_payload(archive_path, &extracted)?;
         let repacked = payload_tmp.path().join("repacked.tar.gz");
         repack_dir_as_tar_gz(&extracted, &repacked)?;
         store
@@ -224,7 +224,7 @@ async fn install_local_archive(path_str: &str, project_root: &Path) -> Result<()
 
     // Locally-installed archives have no registry resolved-URL to record —
     // the lockfile's `resolved` field carries the local path instead, so
-    // `cdrca-lock.json` still shows honestly where this came from rather
+    // `newbaru-lock.json` still shows honestly where this came from rather
     // than a fabricated URL.
     let mut lock = Lockfile::load_or_default(project_root)?;
     lock.upsert(
@@ -243,7 +243,7 @@ async fn install_local_archive(path_str: &str, project_root: &Path) -> Result<()
 
 /// Re-packs an already-extracted directory as a plain `.tar.gz` so
 /// `Store::install_from_tarball` (which only knows how to extract a plain
-/// tar.gz, not a `.mrmib`'s meta-entry-first layout) can be reused
+/// tar.gz, not a `.ba`'s meta-entry-first layout) can be reused
 /// unchanged rather than duplicating its atomic extract-to-temp-then-
 /// rename logic here.
 fn repack_dir_as_tar_gz(src_dir: &Path, dest_path: &Path) -> Result<()> {
@@ -255,12 +255,12 @@ fn repack_dir_as_tar_gz(src_dir: &Path, dest_path: &Path) -> Result<()> {
     Ok(())
 }
 
-async fn reinstall_cdrca_runtime(project_root: &Path, version_req: Option<&str>) -> Result<()> {
+async fn reinstall_newbaru_runtime(project_root: &Path, version_req: Option<&str>) -> Result<()> {
     let spec = match version_req {
         Some(v) => format!("cdrca@{v}"),
         None => "cdrca".to_string(),
     };
-    println!("Installing/updating CDRCA language runtime (npm install {spec})...");
+    println!("Installing/updating Newbaru language runtime (npm install {spec})...");
     let status = crate::npm::install_or_update(project_root, &spec)?;
     if !status.success() {
         bail!("npm install {spec} failed with status {status}");
@@ -311,7 +311,7 @@ async fn reinstall_cdrca_runtime(project_root: &Path, version_req: Option<&str>)
         && js_block_semicolon_outcome.is_ok();
     state.save(project_root)?;
 
-    println!("CDRCA runtime updated.");
+    println!("Newbaru runtime updated.");
     Ok(())
 }
 
@@ -320,7 +320,7 @@ async fn reinstall_cdrca_runtime(project_root: &Path, version_req: Option<&str>)
 /// depends on. As of this CLI version, the published npm package does
 /// NOT — confirmed directly by running a real transpile against it, not
 /// assumed — so this falls back to writing this CLI's own bundled, fixed
-/// copy of CDRCA over the npm-installed one, then runs a plain
+/// copy of Newbaru over the npm-installed one, then runs a plain
 /// `npm install` inside it to pull in that bundled copy's own
 /// express/prettier/vm dependencies (the npm-installed copy already has
 /// these from the first `npm install cdrca` above in most cases, but this
@@ -332,30 +332,30 @@ async fn reinstall_cdrca_runtime(project_root: &Path, version_req: Option<&str>)
 /// the published package — just larger in scope, since the gap here is a
 /// whole missing subsystem rather than one line.
 pub fn ensure_working_runtime(project_root: &Path) -> Result<()> {
-    if cdrca_bundle::installed_copy_has_plugin_system(project_root) {
+    if newbaru_bundle::installed_copy_has_plugin_system(project_root) {
         return Ok(());
     }
 
     eprintln!();
-    eprintln!("*** The published npm 'cdrca' package is missing the plugin-hook system ***");
+    eprintln!("*** The published npm 'nbaru' package is missing the plugin-hook system ***");
     eprintln!(
         "(Back-end/Transpiler/plugin.js) that Quark and other built-in plugins depend on. \
-         Falling back to this CLI's own bundled, fixed copy of CDRCA instead — see \
-         cli/src/cdrca_bundle.rs for exactly what's fixed and why."
+         Falling back to this CLI's own bundled, fixed copy of Newbaru instead — see \
+         cli/src/newbaru_bundle.rs for exactly what's fixed and why."
     );
     eprintln!();
 
-    cdrca_bundle::write_bundled_runtime(project_root)
-        .context("writing bundled CDRCA runtime")?;
+    newbaru_bundle::write_bundled_runtime(project_root)
+        .context("writing bundled Newbaru runtime")?;
 
-    let cdrca_dir = project_root.join("node_modules/cdrca");
-    let status = crate::npm::install_dependencies(&cdrca_dir)
+    let newbaru_dir = project_root.join("node_modules/cdrca");
+    let status = crate::npm::install_dependencies(&newbaru_dir)
         .context("installing bundled runtime's dependencies")?;
     if !status.success() {
-        bail!("npm install (bundled CDRCA runtime dependencies) failed with status {status}");
+        bail!("npm install (bundled Newbaru runtime dependencies) failed with status {status}");
     }
 
-    println!("Installed the bundled CDRCA runtime (with the plugin-hook system Quark needs).");
+    println!("Installed the bundled Newbaru runtime (with the plugin-hook system Quark needs).");
     Ok(())
 }
 

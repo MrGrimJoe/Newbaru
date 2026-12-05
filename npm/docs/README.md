@@ -1,9 +1,9 @@
 # Docs
 
-Everything here ships inside the `cdrca12` npm package and is read by
-`cdrca12 docs <topic>` (offline, matching your installed version). Run
-`cdrca12 docs` for the topic list, or open the files directly:
-`cdrca12 docs --path` prints this folder.
+Everything here ships inside the `newbaru` npm package and is read by
+`newbaru docs <topic>` (offline, matching your installed version). Run
+`newbaru docs` for the topic list, or open the files directly:
+`newbaru docs --path` prints this folder.
 
 ## Start here
 
@@ -12,7 +12,7 @@ Everything here ships inside the `cdrca12` npm package and is read by
 | `guides` | `guides/README.md` | Index of the guides |
 | `cli` | `guides/CLI-GUIDE.md` | The CLI, command by command, learn-by-doing |
 | `layout` | `guides/PROJECT-LAYOUT.md` | How a project is laid out and served |
-| `syntax` | `SYNTAX.md` | The CDRCA statement grammar |
+| `syntax` | `SYNTAX.md` | The Newbaru statement grammar |
 | `style` | `guides/SYNTAX-STYLE-GUIDE.md` | Style guide |
 
 ## Plugins

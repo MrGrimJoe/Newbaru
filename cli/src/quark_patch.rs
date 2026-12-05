@@ -3,17 +3,17 @@
 //! `patch.rs` patches the port. Quark ships bundled with the CLI itself
 //! (see `templates/plugins/quark/`) rather than through the registry:
 //! it's meant to be built-in for every project, not something opted into
-//! via `cdrca.json` `dependencies` or a `cdrca install` confirmation
+//! via `newbaru.json` `dependencies` or a `nbaru install` confirmation
 //! prompt. No permissions are required — the plugin only reads tokens and
 //! returns a plain AST node, it never touches fs/child_process.
 //!
-//! Verified directly against CDRCA's real source (see NOTES below): the
-//! currently-published npm `cdrca` package does NOT yet contain the
+//! Verified directly against Newbaru's real source (see NOTES below): the
+//! currently-published npm `nbaru` package does NOT yet contain the
 //! plugin-hook system this depends on (`Back-end/Transpiler/plugin.js`,
-//! `pluginAPI` wired into `Parser.js`) even though it exists on CDRCA's
+//! `pluginAPI` wired into `Parser.js`) even though it exists on Newbaru's
 //! GitHub `main` branch under the same version number. This patch stages
 //! Quark's files and its `plugins.json` entry regardless — harmless, and
-//! it starts working the moment a project's local CDRCA copy is updated
+//! it starts working the moment a project's local Newbaru copy is updated
 //! to a version that actually has the hook system — but
 //! `QuarkPatchOutcome::PluginSystemNotPresent` must be surfaced loudly
 //! rather than reported as a plain success, since today it's genuinely
@@ -27,7 +27,7 @@
 //! plugin's engine and compatibility shim, not optional). Library bundles
 //! (`quark-components.js`, `quark-templates.js`) are only added to the
 //! page if `quark_libscan` finds a matching `@useLib quark.<name>`
-//! directive somewhere in this project's `.cdrca` source — see
+//! directive somewhere in this project's `.rz` source — see
 //! `docs/PLUGIN-LIBRARIES.md` for why library selection has to happen
 //! here, ahead of time, rather than at eval-time.
 
@@ -36,7 +36,7 @@ use anyhow::{Context, Result};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
-const CDRCA_ROOT_REL: &str = "node_modules/cdrca";
+const NEWBARU_ROOT_REL: &str = "node_modules/cdrca";
 const PLUGINS_DIR_REL: &str = "node_modules/cdrca/Back-end/Transpiler/Plugins";
 const PLUGIN_LOADER_REL: &str = "node_modules/cdrca/Back-end/Transpiler/plugin.js";
 const PLUGINS_JSON_REL: &str = "node_modules/cdrca/Back-end/Transpiler/Plugins/plugins.json";
@@ -72,13 +72,13 @@ pub enum QuarkPatchOutcome {
     /// (kept in sync with the CLI's bundled copy) but plugins.json itself
     /// wasn't touched.
     AlreadyPatched,
-    /// Files were staged, but this project's local CDRCA copy predates
+    /// Files were staged, but this project's local Newbaru copy predates
     /// the plugin-hook system entirely (no `Back-end/Transpiler/plugin.js`
     /// found) — inert until that copy is updated. NOT a normal success.
     PluginSystemNotPresent,
     /// `node_modules/cdrca` isn't there at all — `npm install cdrca` must
     /// not have completed successfully.
-    CdrcaNotFound(PathBuf),
+    NewbaruNotFound(PathBuf),
 }
 
 impl QuarkPatchOutcome {
@@ -88,9 +88,9 @@ impl QuarkPatchOutcome {
 }
 
 pub fn patch_quark(project_root: &Path) -> Result<QuarkPatchOutcome> {
-    let cdrca_root = project_root.join(CDRCA_ROOT_REL);
-    if !cdrca_root.is_dir() {
-        return Ok(QuarkPatchOutcome::CdrcaNotFound(cdrca_root));
+    let newbaru_root = project_root.join(NEWBARU_ROOT_REL);
+    if !newbaru_root.is_dir() {
+        return Ok(QuarkPatchOutcome::NewbaruNotFound(newbaru_root));
     }
 
     let plugin_system_present = project_root.join(PLUGIN_LOADER_REL).is_file();
@@ -101,7 +101,7 @@ pub fn patch_quark(project_root: &Path) -> Result<QuarkPatchOutcome> {
     let plugins_dir = project_root.join(PLUGINS_DIR_REL).join("quark");
     std::fs::create_dir_all(&plugins_dir)
         .with_context(|| format!("creating {}", plugins_dir.display()))?;
-    // Only plugin.js actually runs server-side (CDRCA's Back-end/Transpiler/
+    // Only plugin.js actually runs server-side (Newbaru's Back-end/Transpiler/
     // plugin.js require()s it directly — see that file). quark-ui.js,
     // quark-core.js, and the library bundles are browser-only (they check
     // `typeof window`) and are staged exclusively under the front-end path
@@ -161,16 +161,16 @@ pub fn report_quark_outcome(outcome: &QuarkPatchOutcome) {
             eprintln!();
             eprintln!("*** WARNING: Quark plugin staged, but is NOT active yet ***");
             eprintln!(
-                "This project's local CDRCA copy (node_modules/cdrca) doesn't have the \
+                "This project's local Newbaru copy (node_modules/cdrca) doesn't have the \
                  plugin-hook system Quark depends on (Back-end/Transpiler/plugin.js) — as of \
-                 this CLI version, that only exists on CDRCA's GitHub main branch, not in the \
+                 this CLI version, that only exists on Newbaru's GitHub main branch, not in the \
                  published npm package. `@id component.variant` directives will throw \
-                 \"Unexpected token\" until this project's CDRCA copy is updated to a version \
-                 that includes it — re-run `cdrca install cdrca` once it is."
+                 \"Unexpected token\" until this project's Newbaru copy is updated to a version \
+                 that includes it — re-run `nbaru install newbaru` once it is."
             );
             eprintln!();
         }
-        QuarkPatchOutcome::CdrcaNotFound(path) => {
+        QuarkPatchOutcome::NewbaruNotFound(path) => {
             eprintln!();
             eprintln!("*** WARNING: Quark could NOT be installed ***");
             eprintln!("Expected directory not found: {}", path.display());
@@ -182,7 +182,7 @@ pub fn report_quark_outcome(outcome: &QuarkPatchOutcome) {
 
 // ===========================================================================
 // Front-end page patching — loads Quark's runtime into the actual page
-// CDRCA's Front-end/index.js eval()s generated JS_BLOCK code into. Separate
+// Newbaru's Front-end/index.js eval()s generated JS_BLOCK code into. Separate
 // from patch_quark() above (which only handles the Back-end/server side)
 // since it touches a different file with a different patch strategy: a
 // marker-delimited block that's fully replaced on every run, rather than a
@@ -190,9 +190,9 @@ pub fn report_quark_outcome(outcome: &QuarkPatchOutcome) {
 // it changes based on this project's own @useLib directives.
 // ===========================================================================
 
-const QUARK_BLOCK_START: &str = "<!-- QUARK:START (managed by cdrca CLI — do not hand-edit, see cli/src/quark_patch.rs) -->";
+const QUARK_BLOCK_START: &str = "<!-- QUARK:START (managed by nbaru CLI — do not hand-edit, see cli/src/quark_patch.rs) -->";
 const QUARK_BLOCK_END: &str = "<!-- QUARK:END -->";
-/// Where CDRCA's own body ends — used to insert the Quark block right
+/// Where Newbaru's own body ends — used to insert the Quark block right
 /// before the closing tag if no previous Quark block exists yet.
 const BODY_CLOSE_TAG: &str = "</body>";
 
@@ -201,11 +201,11 @@ pub enum QuarkFrontendPatchOutcome {
     /// Block inserted or refreshed with this project's current @useLib scan.
     Applied,
     /// index.html doesn't exist — same underlying cause as
-    /// QuarkPatchOutcome::CdrcaNotFound, reported separately since this is
+    /// QuarkPatchOutcome::NewbaruNotFound, reported separately since this is
     /// a different file.
     IndexHtmlNotFound(PathBuf),
     /// index.html exists but has neither a previous Quark block NOR a
-    /// `</body>` tag to insert one before — CDRCA's front-end structure may
+    /// `</body>` tag to insert one before — Newbaru's front-end structure may
     /// have changed upstream. Not a silent no-op.
     NoInsertionPoint,
 }
@@ -263,7 +263,7 @@ pub fn patch_quark_frontend(
         QUARK_BLOCK_START.to_string(),
         "    <!-- Quark's persistent DOM root — survives refreshPreview()'s".to_string(),
         "         re-eval cycle, unlike the 3D scene, which is torn down and".to_string(),
-        "         recreated every time. A .cdrca file's own JS_BLOCK code is".to_string(),
+        "         recreated every time. A .rz file's own JS_BLOCK code is".to_string(),
         "         the only way to create elements with a real id today (no".to_string(),
         "         DOM-authoring primitive exists in the language itself) —".to_string(),
         "         append into this container. See docs/QUARK.md. -->".to_string(),
@@ -297,11 +297,11 @@ pub fn patch_quark_frontend(
     Ok(QuarkFrontendPatchOutcome::Applied)
 }
 
-/// Convenience wrapper: scans this project's .cdrca source for @useLib
+/// Convenience wrapper: scans this project's .rz source for @useLib
 /// directives, then applies the front-end patch based on what it finds.
 /// Separated from patch_quark_frontend() itself so tests can exercise the
 /// patch logic directly with a hand-built LibRef set, without needing
-/// real .cdrca files on disk.
+/// real .rz files on disk.
 pub fn scan_and_patch_quark_frontend(project_root: &Path) -> Result<QuarkFrontendPatchOutcome> {
     let libs = quark_libscan::scan_project(project_root)?;
     patch_quark_frontend(project_root, &libs)
@@ -390,7 +390,7 @@ mod frontend_tests {
 
     /// Every Quark file exists in TWO places: `templates/plugins/quark/`
     /// (what `patch_quark_frontend` stages into a project — the copy a user
-    /// actually runs) and the bundled `cdrca-runtime` (what the CLI installs
+    /// actually runs) and the bundled `newbaru-runtime` (what the CLI installs
     /// when the published package lacks the plugin system). They have to stay
     /// byte-identical; a fix applied to only one silently doesn't reach either
     /// half of the users. This has bitten this repo before (see the test
@@ -401,38 +401,38 @@ mod frontend_tests {
             (
                 "plugin.js",
                 include_str!("templates/plugins/quark/plugin.js"),
-                include_str!("templates/cdrca-runtime/Back-end/Transpiler/Plugins/quark/plugin.js"),
+                include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/quark/plugin.js"),
             ),
             (
                 "quark-ui.js",
                 include_str!("templates/plugins/quark/quark-ui.js"),
-                include_str!("templates/cdrca-runtime/Front-end/Transpiler-Plugins/quark/quark-ui.js"),
+                include_str!("templates/newbaru-runtime/Front-end/Transpiler-Plugins/quark/quark-ui.js"),
             ),
             (
                 "quark-core.js",
                 include_str!("templates/plugins/quark/quark-core.js"),
-                include_str!("templates/cdrca-runtime/Front-end/Transpiler-Plugins/quark/quark-core.js"),
+                include_str!("templates/newbaru-runtime/Front-end/Transpiler-Plugins/quark/quark-core.js"),
             ),
             (
                 "quark-components.js",
                 include_str!("templates/plugins/quark/quark-components.js"),
-                include_str!("templates/cdrca-runtime/Front-end/Transpiler-Plugins/quark/quark-components.js"),
+                include_str!("templates/newbaru-runtime/Front-end/Transpiler-Plugins/quark/quark-components.js"),
             ),
             (
                 "quark-templates.js",
                 include_str!("templates/plugins/quark/quark-templates.js"),
-                include_str!("templates/cdrca-runtime/Front-end/Transpiler-Plugins/quark/quark-templates.js"),
+                include_str!("templates/newbaru-runtime/Front-end/Transpiler-Plugins/quark/quark-templates.js"),
             ),
             (
                 "quark-families.js",
                 include_str!("templates/plugins/quark/quark-families.js"),
-                include_str!("templates/cdrca-runtime/Front-end/Transpiler-Plugins/quark/quark-families.js"),
+                include_str!("templates/newbaru-runtime/Front-end/Transpiler-Plugins/quark/quark-families.js"),
             ),
         ];
         for (name, staged, bundled) in pairs {
             assert!(
                 staged == bundled,
-                "{name}: templates/plugins/quark/{name} and the bundled cdrca-runtime copy have drifted apart — apply every change to BOTH"
+                "{name}: templates/plugins/quark/{name} and the bundled newbaru-runtime copy have drifted apart — apply every change to BOTH"
             );
         }
     }
@@ -442,7 +442,7 @@ mod frontend_tests {
         // Regression coverage for the real drift bug found while adding
         // quark-families.js: quark_library_file()'s match arm and the
         // three duplicated Quark file copies (templates/plugins/quark,
-        // the cdrca-runtime Back-end and Front-end bundled copies) all
+        // the newbaru-runtime Back-end and Front-end bundled copies) all
         // had to be updated together, or @useLib quark.families would
         // validate at parse time but silently fail to actually stage the
         // script tag / file here.
@@ -522,11 +522,11 @@ mod frontend_tests {
     }
 
     #[test]
-    fn scan_and_patch_end_to_end_from_real_cdrca_source() {
+    fn scan_and_patch_end_to_end_from_real_newbaru_source() {
         let dir = tempfile::tempdir().unwrap();
         fake_frontend(dir.path(), "<html><body></body></html>");
         std::fs::write(
-            dir.path().join("main.cdrca"),
+            dir.path().join("main.rz"),
             "@useLib quark.components\n@mainNav navbar.glass\n",
         )
         .unwrap();
@@ -535,6 +535,6 @@ mod frontend_tests {
         assert_eq!(outcome, QuarkFrontendPatchOutcome::Applied);
 
         let html = std::fs::read_to_string(dir.path().join(FRONTEND_INDEX_HTML_REL)).unwrap();
-        assert!(html.contains("quark-components.js"), "the scan must pick up @useLib from a real .cdrca file");
+        assert!(html.contains("quark-components.js"), "the scan must pick up @useLib from a real .rz file");
     }
 }

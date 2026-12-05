@@ -1,7 +1,7 @@
-# cdrca12
+# newbaru
 
-npm wrapper for the CDRCA CLI. Downloads the prebuilt `cdrca` binary from
-[GitHub Releases](https://github.com/MrGrimJoe/cdrca-ready-for-the-real-world/releases)
+npm wrapper for the Newbaru CLI. Downloads the prebuilt `nbaru` binary from
+[GitHub Releases](https://github.com/MrGrimJoe/newbaru/releases)
 on install and runs it.
 
 **Windows and Linux** — CI builds both (see `.github/workflows/installers.yml`
@@ -10,34 +10,34 @@ in the main repo, which calls `release.yml` for Windows and
 alongside every installer, to the release. Installing on any other platform
 fails with a clear error instead of silently installing something broken.
 
-Note: `cdrca build app` (packaging a CDRCA project into a distributable
+Note: `nbaru build app` (packaging a Newbaru project into a distributable
 app via Tauri) is Windows-only regardless of which platform the CLI
 itself runs on — see the main repo's
-[Platform support](https://github.com/MrGrimJoe/cdrca-ready-for-the-real-world#platform-support)
+[Platform support](https://github.com/MrGrimJoe/newbaru#platform-support)
 section for what that does and doesn't affect.
 
 ## Install
 
 ```
-npm install -g cdrca12
+npm install -g newbaru
 ```
 
 ## Use
 
 ```
-cdrca12 --help
+nbaru --help
 ```
 
 ## Docs
 
 ```
-cdrca12 docs              # list every topic
-cdrca12 docs cli          # a walkthrough of the CLI
-cdrca12 docs example-todo # a complete example project
+nbaru docs              # list every topic
+nbaru docs cli          # a walkthrough of the CLI
+nbaru docs example-todo # a complete example project
 ```
 
 Every guide, reference doc and example ships inside this package, so `docs`
-works offline and always matches the installed version (`cdrca12 docs --path`
+works offline and always matches the installed version (`nbaru docs --path`
 prints where they live; `--online` fetches the latest from GitHub instead).
 See [docs/README.md](./docs/README.md) for the full index. Everything else
 (`create`, `run`, `install`, `publish`, ...) is the real Rust CLI, downloaded
@@ -46,7 +46,7 @@ by `install.js` above.
 ## Source
 
 This is a thin wrapper, not the actual implementation — see
-[github.com/MrGrimJoe/cdrca-ready-for-the-real-world](https://github.com/MrGrimJoe/cdrca-ready-for-the-real-world)
+[github.com/MrGrimJoe/newbaru](https://github.com/MrGrimJoe/newbaru)
 for the CLI source (Rust), the Windows and Linux installers, and the VS
 Code extension.
 

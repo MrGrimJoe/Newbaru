@@ -1,4 +1,4 @@
-# CDRCA language plan — one grammar for every plugin
+# Newbaru language plan — one grammar for every plugin
 
 ## ⚠️ ARCHITECTURAL DEBT — UPDATED, READ BEFORE TOUCHING THE GRAMMAR PLUGIN
 
@@ -10,7 +10,7 @@ The DEEPER architectural shortcut underneath it (see "What is still NOT done" be
 **What's done, as of this pass.** `Plugins/grammar/plugin.js` still runs on the `("before", "parse")`
 hook exactly as before — recognizing v2 statements and rewriting them to legacy-syntax text, which
 then flows through the ORIGINAL, UNCHANGED legacy parsers (`Plugins/quark/plugin.js`,
-`Plugins/animations/plugin.js`, `Plugins/cdrca-reactive-state/plugin.js`, `Plugins/ember/plugin.js`,
+`Plugins/animations/plugin.js`, `Plugins/newbaru-reactive-state/plugin.js`, `Plugins/ember/plugin.js`,
 `Plugins/campfire/plugin.js`, core `Parser.js`/`FullTranspiler.js`) — none of that changed. What's
 new is `rejectLegacySyntax()`, called at the exact point where `desugar()` fails to recognize a
 statement as v2 and used to silently pass it through untouched. It now throws a real `GrammarError`
@@ -30,7 +30,7 @@ equivalence-proof test suite (`equivalence.test.js`'s 1,890+ comparisons, plus s
 `grammar.test.js`/`animations-v2.test.js`) still works: those tests compile hand-written legacy text
 *on purpose*, as the oracle for "does v2 produce the same output" — so they pass an internal-only
 option, `options.__internalAllowLegacySyntax`, to `transpile()`, which is not reachable from any
-`.cdrca` file and has no effect on real project compilation.
+`.rz` file and has no effect on real project compilation.
 
 **What is still NOT done — the deeper shortcut this doc originally flagged.** The legacy parsers
 themselves (the five plugin files plus core `Parser.js`) still fully exist and still accept legacy
@@ -49,14 +49,14 @@ regex — a different and much riskier kind of guess than any of the fixed-leadi
 above. Tracked as a follow-up, not attempted.
 
 **A related, incidental finding from this pass.** Several checked-in docs and two real example
-files (`plugins/ember/examples/landing-hero.cdrca`, `plugins/campfire/examples/by-the-lake.cdrca`)
-and the project scaffold itself (`cli/src/templates/starter.cdrca`) were still written in legacy
+files (`plugins/ember/examples/landing-hero.rz`, `plugins/campfire/examples/by-the-lake.rz`)
+and the project scaffold itself (`cli/src/templates/starter.rz`) were still written in legacy
 syntax — meaning the "every doc shows v2 exclusively" claim below was true of `SYNTAX.md` and this
 design doc, but not of the older per-plugin guides and READMEs, which predated the v2 effort and
 were never converted. All of them now compile again under the new guard; see 11e below for the
 full list and how it was verified. `ember` and `campfire` were also promoted from optional,
 separately-installed plugins to bundled-by-default ones (registered in the runtime's own
-`plugins.json`, the same way `cdrca-reactive-state` already was) — a scope change requested
+`plugins.json`, the same way `newbaru-reactive-state` already was) — a scope change requested
 mid-pass, not part of the original legacy-syntax gap.
 
 **Follow-up, still open:** the customRule/AST conversion described above. One direction worth
@@ -87,9 +87,9 @@ seven places I changed or added to it, and why.
 
 ```txt
 // ---- setup ---------------------------------------------------------------
-require quark, ember, cdrca-reactive-state, animations, campfire
+require quark, ember, newbaru-reactive-state, animations, campfire
 load quark.core                      // library bundles (was @useLib)
-import "story.cdrca"                 // other source files
+import "story.rz"                 // other source files
 quark.family = structured           // plugin settings live under their own name
 
 // ---- declarations (hoisted; order does not matter) -----------------------
@@ -106,7 +106,7 @@ action spin stay=2000ms lerp=500ms { cube.modifyMesh("") }
 @startBtn  click => clicks += 1
 @count     bind.text = label
 @hero      fx slide-up smooth distance=40px duration=600ms
-@page      backdrop "hero-bg.cdrca"  // an animation behind the whole page
+@page      backdrop "hero-bg.rz"  // an animation behind the whole page
 
 // ---- scripted, in-order statements ---------------------------------------
 say aria "Sit, if you want." wait=2000ms
@@ -197,9 +197,9 @@ Step 4 is the one exception to "order stops mattering", because dialogue order *
 Build errors, not console warnings, with line and column and a did-you-mean:
 
 ```txt
-main.cdrca:12:11  unknown flag 'glas' for navbar — did you mean 'glass'?
-main.cdrca:20:1   'fx' comes from the ember plugin — add `require ember`
-main.cdrca:7:1    @heroo: no element with id "heroo" in public/index.html — did you mean "hero"?
+main.rz:12:11  unknown flag 'glas' for navbar — did you mean 'glass'?
+main.rz:20:1   'fx' comes from the ember plugin — add `require ember`
+main.rz:7:1    @heroo: no element with id "heroo" in public/index.html — did you mean "hero"?
 ```
 The last one only works when the project's HTML is known (section 5). Otherwise it is a
 warning. Legacy-syntax statements keep their old lenient behaviour.
@@ -271,7 +271,7 @@ Old `@id card.elevated.bordered = #10b981` becomes:
 - The authoritative variant/modifier tables are **extracted from the real component registry**
   in phase 1, not typed by hand.
 
-### 4.2 cdrca-reactive-state ✅ (P3 — see section 11d for what was actually built and why the
+### 4.2 newbaru-reactive-state ✅ (P3 — see section 11d for what was actually built and why the
 scope turned out smaller: `state`/`computed`/`watch`/`bind`/events already had this syntax; only
 `store`/`query`/`source` were new)
 
@@ -300,8 +300,8 @@ query users from=main cache=60s depends=[searchText] = fetch("/api/users").then(
 
 - `store`, `query` and `source` are **new statements**. Today they exist only as the JS API
   `R.store()` / `R.query()` / `R.registerSource()`; the statements compile to exactly those calls.
-  They need the same bundles the JS API needs: `load cdrca-reactive-state.store` and
-  `load cdrca-reactive-state.query`.
+  They need the same bundles the JS API needs: `load newbaru-reactive-state.store` and
+  `load newbaru-reactive-state.query`.
 - **The expression after `=` is passed through verbatim — not rewritten to `R.val(...)` the way a
   `computed` or `bind` expression is.** That rewrite lives in reactive-state's own private,
   tokenized-input machinery; `store`/`query`/`source` wrap the raw JS API 1:1 instead, matching how
@@ -332,11 +332,11 @@ prop GlowingOrb abstracts=SphereProp { /* js */ }  // was def PROP GlowingOrb ab
 ```txt
 @page  backdrop                   // this file's scene behind the whole page
 @hero  backdrop                   // this file's scene behind <div id="hero">
-@page  backdrop "hero-bg.cdrca"   // hero-bg.cdrca's scene behind the whole page
-@hero  backdrop "hero-bg.cdrca"   // …behind #hero
+@page  backdrop "hero-bg.rz"   // hero-bg.rz's scene behind the whole page
+@hero  backdrop "hero-bg.rz"   // …behind #hero
 ```
 
-- The positional value is another `.cdrca` file, compiled separately into its own program
+- The positional value is another `.rz` file, compiled separately into its own program
   that draws into the placed canvas. That is what lets you build a background "from scratch
   in one file" and use it from another where you are also working with Quark.
 - **`import` vs `backdrop`:** `import` merges another file's scenes into *this* timeline.
@@ -393,27 +393,27 @@ choice aria "How do you answer?" {
 
 ```txt
 my-site/
-  cdrca.json          { "entry": "src/main.cdrca", "html": "public/index.html" }
-  public/index.html   <script src="main.cdrca.js"></script>
-  src/main.cdrca
-  src/hero-bg.cdrca
-  src/story.cdrca
+  newbaru.json          { "entry": "src/main.rz", "html": "public/index.html" }
+  public/index.html   <script src="main.rz.js"></script>
+  src/main.rz
+  src/hero-bg.rz
+  src/story.rz
 ```
 
-- **HTML is project-owned** (git-tracked). `cdrca.json` gains `html` and, for several pages,
+- **HTML is project-owned** (git-tracked). `newbaru.json` gains `html` and, for several pages,
   `pages: { "/": {entry, html}, "/about": {…} }`. The top-level `entry`/`html` stays as the
   single-page shorthand, so every existing project keeps working. (v6's `assets` field sits
   next to these.)
 - **One main file** uses the rest (`import`, `backdrop "…"`). The HTML links one script.
-- **Compiled URL:** `<name>.cdrca.js` is the compiled program for `<name>.cdrca`, identical in
-  `cdrca run` and `cdrca build web`, so the HTML never needs rewriting.
-- **Path convention** (decision 2): web-style. `"bg.cdrca"` and `"./bg.cdrca"` are relative to
-  the file, `"../x"` is the parent, `"/src/bg.cdrca"` is the project root.
+- **Compiled URL:** `<name>.rz.js` is the compiled program for `<name>.rz`, identical in
+  `nbaru run` and `nbaru build web`, so the HTML never needs rewriting.
+- **Path convention** (decision 2): web-style. `"bg.rz"` and `"./bg.rz"` are relative to
+  the file, `"../x"` is the parent, `"/src/bg.rz"` is the project root.
   Today's `@IMPORT` is inconsistent: it resolves root-relative paths and `../…`, but a sibling
-  (`"bg.cdrca"`) inside a subfolder fails with "Path not found". The new `import` fixes that;
+  (`"bg.rz"`) inside a subfolder fails with "Path not found". The new `import` fixes that;
   the legacy `@IMPORT` keeps its behaviour.
-- **`cdrca run`** serves the project's own HTML and compiles `*.cdrca.js` on request.
-- **`cdrca build web`** (v6) calls the same compile step once per file.
+- **`nbaru run`** serves the project's own HTML and compiles `*.rz.js` on request.
+- **`nbaru build web`** (v6) calls the same compile step once per file.
 
 ---
 
@@ -424,8 +424,8 @@ my-site/
 - Legacy forms that stay accepted: `def`, `use … as`, `add new action`, `BGcolor =`,
   `gredientMap =`, dotted Quark `@id card.elevated = v`, `@useLib`, `@IMPORT`, `@AddImport`,
   `@requires`, ember `fx …`, campfire `def SPEAKER` / `say` / `choice … end choice`.
-- **`cdrca check`** compiles without running and reports errors and (with `--strict`)
-  deprecations. **`cdrca migrate`** rewrites old syntax to new; dry-run by default, prints a diff.
+- **`nbaru check`** compiles without running and reports errors and (with `--strict`)
+  deprecations. **`nbaru migrate`** rewrites old syntax to new; dry-run by default, prints a diff.
 
 | Old | New |
 |---|---|
@@ -436,7 +436,7 @@ my-site/
 | `BGcolor = 0x1a1a2e` | `scene.background = #1a1a2e` |
 | `def PROP P abstracts X { … }` | `prop P abstracts=X { … }` |
 | `@useLib quark.core` | `load quark.core` |
-| `@IMPORT "a.cdrca"` | `import "a.cdrca"` |
+| `@IMPORT "a.rz"` | `import "a.rz"` |
 | `fx hero slideUp.smooth with {distance: 40}` | `@hero fx slide-up smooth distance=40px` |
 | `def SPEAKER a name "A" color 0xffcc66` | `speaker a name="A" color=#ffcc66` |
 | `option "x" -> sig` | `option "x" signal=sig` |
@@ -452,26 +452,26 @@ my-site/
   <div id="mainNav"><div class="brand">Acme</div><nav><a href="/">Home</a></nav></div>
   <section id="hero"><h1>Hello</h1><button id="startBtn">Start</button> <span id="count"></span></section>
   <div id="dialogue"></div>
-  <script src="main.cdrca.js"></script>
+  <script src="main.rz.js"></script>
 </body>
 ```
 
-`src/main.cdrca`
+`src/main.rz`
 ```txt
-require quark, ember, cdrca-reactive-state, animations, campfire
+require quark, ember, newbaru-reactive-state, animations, campfire
 load quark.core
 load quark.components
 load ember.core
 load ember.presets
 load campfire.ui
-import "story.cdrca"
+import "story.rz"
 
 quark.family = structured
 
 state clicks = 0
 computed label = clicks == 1 ? "1 click" : clicks + " clicks"
 
-@page     backdrop "hero-bg.cdrca"
+@page     backdrop "hero-bg.rz"
 @mainNav  navbar glass sticky full-width
 @hero     card elevated rounded
 @startBtn button primary pill
@@ -480,7 +480,7 @@ computed label = clicks == 1 ? "1 click" : clicks + " clicks"
 @hero     fx slide-up smooth distance=40px duration=600ms
 ```
 
-`src/hero-bg.cdrca`
+`src/hero-bg.rz`
 ```txt
 scene "Drifting cubes" {
   object c1 = RotatingCube(#3b82f6, 1)
@@ -491,7 +491,7 @@ scene "Drifting cubes" {
 }
 ```
 
-`src/story.cdrca`
+`src/story.rz`
 ```txt
 speaker aria name="Aria" color=#ffcc66
 say aria "Didn't think anyone else knew this spot."
@@ -512,13 +512,13 @@ know which plugin owns it.
 1. **Corpus test.** Extract every code block from the docs, `examples/`, and each plugin's
    README. Compile all of it with today's parser (baseline), then again with the grammar
    layer installed. Output must be **identical**. This is the "old files still work" proof.
-2. **Equivalence test.** `cdrca migrate` every corpus file, compile the result, compare:
+2. **Equivalence test.** `nbaru migrate` every corpus file, compile the result, compare:
    byte-identical output where a form maps 1:1, and behavioural equality in jsdom (DOM
    classes/attributes, reactive counter clicks, ember with a fake clock, backdrop canvas
    placement) where it doesn't.
 3. **Error goldens.** One golden file per error class, including did-you-mean and the
    "add `require x`" hint.
-4. **Real project test.** Scaffold with the real built CLI, serve it, fetch `*.cdrca.js` over
+4. **Real project test.** Scaffold with the real built CLI, serve it, fetch `*.rz.js` over
    HTTP, load the page in jsdom. (Already done for v5; repeated per phase.)
 5. **Rust.** `cargo test` including the bundle-completeness tests v7 added.
 6. **Side-by-side comparison** of old and new for three tasks (navbar, counter, bouncing
@@ -532,11 +532,11 @@ know which plugin owns it.
 |---|---|---|
 | **P0** ✅ (v7) | Bundle, `@IMPORT`, double-`JS_BLOCK` fixes; backdrop runtime and renderer support | See section 11 |
 | **P1** ✅ (v7) | Grammar core: schema-driven statement rewriting, legacy pass-through, errors with positions; Quark vocabulary extracted from the real registry; `require`/`load`/`import`/`js` | Corpus test identical; Quark equivalence tests pass — **both met** (section 11) |
-| **P2** ✅ | Project layer: `*.cdrca.js` serving, `html`/`pages`, web-style `import` paths | Both met (section 11c). `cdrca check` deferred — not needed for anything built so far. |
+| **P2** ✅ | Project layer: `*.rz.js` serving, `html`/`pages`, web-style `import` paths | Both met (section 11c). `nbaru check` deferred — not needed for anything built so far. |
 | **P3** ✅ | `store` / `query` / `source` statements | Both met (section 11d). `state`/`computed`/`watch`/`bind`/events needed NO work — see below. |
 | **P4** | animations forms, `@page`, `backdrop`, prop-name table | Backdrop works in a served page for all four forms |
 | **P5** | ember and campfire vocabularies; `quark.family` | Both plugins pass unchanged; new forms equivalent |
-| **P6** | `cdrca migrate`; docs and tutorials rewritten around the new syntax (the style guide becomes the spec); migration guide; ember/campfire tutorials if you want them | Every doc example is executed by a test |
+| **P6** | `nbaru migrate`; docs and tutorials rewritten around the new syntax (the style guide becomes the spec); migration guide; ember/campfire tutorials if you want them | Every doc example is executed by a test |
 
 P2 comes before the plugin phases on purpose: from then on, every plugin phase is verified in
 a real served page rather than in isolated unit tests.
@@ -572,13 +572,13 @@ a language server, type-checking of JS expressions.
   adoption by the renderer. 25 front-end tests (11 + 2 + 12), all passing.
 - **Renderer** can draw into a placed canvas. Default behaviour untouched.
 - **Interim `background` verb** in the animations plugin: `background`, `background <id>`,
-  `background from "<file>.cdrca"`, `background <id> from "<file>.cdrca"`. Phase P4 replaces it with
+  `background from "<file>.rz"`, `background <id> from "<file>.rz"`. Phase P4 replaces it with
   `@page backdrop` / `@id backdrop`; the verb is unpublished, so no legacy alias is needed. The two forms
   without `from` run end to end today (8 jsdom tests against the real renderer); the two with `from` need P2.
 - **Rust:** 70 tests pass, compiled and run here.
 
 Not yet built: project serving, `html`/`pages`, anything from P2 onward. Note that the two
-`from "file.cdrca"` forms of the interim verb parse and compile, but cannot run end to end
+`from "file.rz"` forms of the interim verb parse and compile, but cannot run end to end
 until the project server exists (P2), because nothing yet serves the compiled program.
 
 ---
@@ -595,7 +595,7 @@ for. Everything else in the file is passed through byte for byte.
 | `@hero-card card elevated`, `@b button full-width` | the direct `Quark.UI.mount(...)` call (hyphenated names can't go through the legacy tokenizer) |
 | `require quark, ember` | `@requires quark, ember` |
 | `load quark.components` | `@useLib quark.components` |
-| `import "story.cdrca"` | `@IMPORT "story.cdrca"` |
+| `import "story.rz"` | `@IMPORT "story.rz"` |
 | `js { … }` | `JS { … }` |
 
 **Verification, and what each proves.**
@@ -642,12 +642,12 @@ new, and I have not checked whether it causes a problem.
 
 ## 11c. Phase P2 — built and verified
 
-**What exists.** `cdrca create app` scaffolds a project-owned page (`public/index.html`) and adds
-an `html` field to `cdrca.json`. `cdrca run` checks `ProjectLayout::owns_page()`
+**What exists.** `nbaru create app` scaffolds a project-owned page (`public/index.html`) and adds
+an `html` field to `newbaru.json`. `nbaru run` checks `ProjectLayout::owns_page()`
 (`project_layout.rs`) and, when true, installs and starts `project-server.js` — a small,
-dependency-free Node server — instead of the original preview server. It compiles `.cdrca` files
-on request (`/src/main.cdrca.js`), serves the project's own HTML with the runtime injected, serves
-`public/` as static files, and serves `background … from "file.cdrca"` as a compiled ES module at
+dependency-free Node server — instead of the original preview server. It compiles `.rz` files
+on request (`/src/main.rz.js`), serves the project's own HTML with the runtime injected, serves
+`public/` as static files, and serves `background … from "file.rz"` as a compiled ES module at
 `/__cdrca/bg/<path>.js`. `import` was moved to web-style path resolution as part of this phase (it
 needed to know which file was asking, which only exists once a project is being served).
 
@@ -656,15 +656,15 @@ needed to know which file was asking, which only exists once a project is being 
 | Check | Result | Proves |
 |---|---|---|
 | Rust unit tests: layout parsing/validation, path rules, `add_html_field`, server installation | 18 new tests (88 total, up from 70 after P1) pass | The Rust-side pieces are correct in isolation |
-| Registry-contract test | `html`/`pages`/`assets` load fine but never appear in what `cdrca publish` would send | The project layer can't leak into the registry contract |
+| Registry-contract test | `html`/`pages`/`assets` load fine but never appear in what `nbaru publish` would send | The project layer can't leak into the registry contract |
 | Server tests over real HTTP (a real `http.Server`, real `fetch`) | 35 pass, including path-traversal payloads that resolve to files that actually exist | The server is correct against real requests, not a mock |
 | Full page loads in jsdom: the served HTML, then every `<script src>` fetched from the server and run in order, with only WebGL stubbed | scaffold page, whole-page background, element background, two backgrounds with colliding variable names, a broken background left the rest of the page working | It works as a browser would actually experience it |
 | Mutation tests (containment check removed; canvas hand-off removed) | both caught, at the HTTP level | The tests can fail, not just pass |
-| Real CLI end to end: build the binary, `cdrca create app`, `cdrca run`, `curl` the page and the compiled program, load with `load quark.components` staged | page and program both correct; a project with no `html` field still gets the original preview server | Works through the actual built tool, not just its test suite |
+| Real CLI end to end: build the binary, `nbaru create app`, `nbaru run`, `curl` the page and the compiled program, load with `load quark.components` staged | page and program both correct; a project with no `html` field still gets the original preview server | Works through the actual built tool, not just its test suite |
 | `tools/verify-all.sh` | 11/11 steps pass | Everything above in one command |
 
 **Bugs found on the way.**
-- The `.cdrca` file used as a background compiles with a scene-start line the server has to inject
+- The `.rz` file used as a background compiles with a scene-start line the server has to inject
   the target canvas before; getting the injection point wrong was caught by an ordering test before
   it shipped (docs/guides/PROJECT-LAYOUT.md's "don't nest backgrounds" limit documents the one
   remaining wrinkle: a `background` *inside* a background file is inert, by design, not a bug).
@@ -673,14 +673,14 @@ needed to know which file was asking, which only exists once a project is being 
   called it) — both would have hidden real failures. Fixed before trusting the suite.
 
 **Where P2 deliberately differs from what this plan first said.**
-1. **`cdrca check` deferred.** Nothing built through P2 needed a separate check-only command; every
-   error already surfaces at compile time (in the browser, or from `cdrca run`'s own validation).
+1. **`nbaru check` deferred.** Nothing built through P2 needed a separate check-only command; every
+   error already surfaces at compile time (in the browser, or from `nbaru run`'s own validation).
 2. **`import` compiles to `@AddImport`, not `@IMPORT`.** Found while building this: a
    header-position `@IMPORT` silently drops anything past the first hop of a three-file chain,
    which a project with real, nested imports would hit immediately. `@AddImport` doesn't have that
    limit. Legacy `@IMPORT` is untouched.
 3. **The "page's own program tag" rule.** Not specified in section 5; needed once real pages were
-   tried. A page with its own `<script src="….cdrca.js">` is trusted as-is; the server adds the
+   tried. A page with its own `<script src="….rz.js">` is trusted as-is; the server adds the
    runtime before it but never adds a second program.
 
 ---
@@ -705,7 +705,7 @@ query  <name> [from=<source>] [cache=<duration>] [depends=[<name>, …]] = <expr
 
 Durations accept a bare number of ms or a suffixed unit (`1h` = `3600000`), both producing
 identical output. Each compiles to the JS_BLOCK a human would write by hand, including the
-`const R = CDRCA.reactive;` local binding every reactive-state emission uses.
+`const R = NEWBARU.reactive;` local binding every reactive-state emission uses.
 
 **A load-bearing design finding, not a design choice.** `R.store()` and `R.query()` call
 `R.define(name, …)` **internally** and return a plain value / a Promise — not a value a `state`
@@ -785,7 +785,7 @@ to produce identical text are never ambiguous, even though several of these shap
 by literally compiling hand-written legacy text as the comparison target — exactly the behavior
 just made illegal. Rather than rewrite that methodology, `transpile()` gained one internal-only
 option, `__internalAllowLegacySyntax`, which those three files' own `compile()` helpers pass and
-nothing else does; it isn't spelled by any `.cdrca` syntax, so it doesn't reopen the gap for a real
+nothing else does; it isn't spelled by any `.rz` syntax, so it doesn't reopen the gap for a real
 project. `grammar.test.js`'s own `UNTOUCHED` fixture list was split in two — forms that still pass
 through unchanged (bare dotted mounts, shared state/bind/event syntax, `@IMPORT`) versus forms that
 now throw (moved to a new `NOW_A_LEGACY_ERROR` list, each asserted to still round-trip under the
@@ -794,11 +794,11 @@ bypass).
 **Incidental breakage found and fixed, not just the guard itself.** Turning on the guard surfaced
 real legacy syntax that had been silently working in places that matter more than a text fixture:
 
-- `cli/src/templates/starter.cdrca` — the literal scaffold every `cdrca create` gives a new
+- `cli/src/templates/starter.rz` — the literal scaffold every `nbaru create` gives a new
   project — used `use ... as` / `add new action` / `def ACTION`. Every brand-new project would have
   failed to compile immediately. Converted to `object` / `action`.
-- Two real, runnable example files: `plugins/ember/examples/landing-hero.cdrca` (bare `fx`) and
-  `plugins/campfire/examples/by-the-lake.cdrca` (`def SPEAKER`, bare `wait 2000`, `end choice`).
+- Two real, runnable example files: `plugins/ember/examples/landing-hero.rz` (bare `fx`) and
+  `plugins/campfire/examples/by-the-lake.rz` (`def SPEAKER`, bare `wait 2000`, `end choice`).
   Converted to `@id fx ...` / `speaker` / `wait=...ms` / brace-closed `choice`.
 - Two runtime test fixtures that used `use ... as` / `add new action` purely as unrelated scaffolding
   (`tests/background.e2e.test.js`, `tests/project-server.test.js`) — converted to `object`/`action`;
@@ -822,10 +822,10 @@ real legacy syntax that had been silently working in places that matter more tha
 - Scope change requested mid-pass: `ember` and `campfire` were promoted from optional,
   separately-installed plugins to bundled-by-default ones — `plugin.js` copied into
   `Back-end/Transpiler/Plugins/{ember,campfire}/` and registered in the runtime's `plugins.json`,
-  matching `cdrca-reactive-state`'s existing bundled pattern (their library bundles —
-  `ember-core.js`/`campfire-ui.js`/etc. — still follow the separate `cdrca install`-time staging
+  matching `newbaru-reactive-state`'s existing bundled pattern (their library bundles —
+  `ember-core.js`/`campfire-ui.js`/etc. — still follow the separate `nbaru install`-time staging
   path `plugin_stage.rs` covers; not touched here). **Correction:** the first version of this change
-  stopped at the runtime template and missed `cli/src/cdrca_bundle.rs`, the hand-written table that
+  stopped at the runtime template and missed `cli/src/newbaru_bundle.rs`, the hand-written table that
   embeds the runtime into the CLI binary. Every CLI-scaffolded project would have had `ember` and
   `campfire` in `plugins.json` with no files behind them (the Rust test
   `every_registered_plugin_is_bundled` exists to catch exactly this). The two entries are now in the
@@ -837,10 +837,10 @@ real legacy syntax that had been silently working in places that matter more tha
 | Check | Result | Proves |
 |---|---|---|
 | New tests: every listed shape hand-written now throws, still round-trips under the internal bypass | `grammar.test.js`'s `NOW_A_LEGACY_ERROR` cases pass | The guard fires on exactly the intended shapes, nowhere else |
-| Full existing suite (`equivalence.test.js`, `grammar.test.js`, `animations-v2.test.js`, `reactive.test.js`, `vocabulary.test.js`, animations backend/frontend, `plugin-architecture`, `background.e2e`, `project-server`, `cdrca-reactive-state` integration, `docs-v2-check`, vocabulary-generation check) | All green | Nothing else regressed |
+| Full existing suite (`equivalence.test.js`, `grammar.test.js`, `animations-v2.test.js`, `reactive.test.js`, `vocabulary.test.js`, animations backend/frontend, `plugin-architecture`, `background.e2e`, `project-server`, `newbaru-reactive-state` integration, `docs-v2-check`, vocabulary-generation check) | All green | Nothing else regressed |
 | `ember`'s and `campfire`'s own standalone test suites | All green | Bundling them didn't touch their own logic |
 | `tools/corpus-diff.js` (corrected invariant) | 94/94 identical, 0 different | Every doc/example in the repo actually compiles, and the guard changes nothing it shouldn't |
-| Real compiler, both example `.cdrca` files, plugins loaded only via the runtime's own `plugins.json` (no test-only wiring) | Both compile | The bundled-by-default registration is real, not simulated |
+| Real compiler, both example `.rz` files, plugins loaded only via the runtime's own `plugins.json` (no test-only wiring) | Both compile | The bundled-by-default registration is real, not simulated |
 
 ---
 
@@ -932,7 +932,7 @@ so the CLI's `create plugin` can call it rather than reimplement it:
 |---|---|
 | `init <dir> <name>` | Copies the base grammar to `grammar-workspace.js` (the author edits this), snapshots the pristine base to `.base/plugin.js`, records the name. |
 | `add-grammar <dir> <package.json>` | Adds another plugin's package for combined testing. Refused, and the workspace left unchanged, if it clashes with this workspace or an earlier dep, is a duplicate, is this plugin itself, or isn't a package. |
-| `test <dir> <file.cdrca> [--packaged]` | Runs the file through the development copy, or with `--packaged` through exactly what would be shipped, in production isolation, on the current base. |
+| `test <dir> <file.rz> [--packaged]` | Runs the file through the development copy, or with `--packaged` through exactly what would be shipped, in production isolation, on the current base. |
 | `package <dir>` | Writes `dist/<name>.grammar.json` (additions only), or prints each problem with its line and exits 1. |
 
 **The full copy is only for development.** A package contains only the author's code: no copied
@@ -955,10 +955,10 @@ stderr). All other suites remain green.
 Windows for every push and pull request. It has never run: the YAML parses and every JS step passes
 locally, but the cargo step and the Windows runner are untested.
 
-**Not done, deliberately:** the Rust side (`cdrca create plugin` calling `init`, a packaging
+**Not done, deliberately:** the Rust side (`nbaru create plugin` calling `init`, a packaging
 subcommand, and the runtime discovering and applying installed grammar packages at compile time).
 There is no Rust toolchain in the environment this was built in, so none could be compiled or tested,
-and untestable Rust was not written. `cdrca deploy plugin` is out of scope by request. Still
+and untestable Rust was not written. `newbaru deploy plugin` is out of scope by request. Still
 unverified: `applyPackage` uses `new Function`, which works under Node but has not been checked
 against the runtime's plugin sandbox.
 
@@ -971,13 +971,13 @@ Each has my recommendation; say "defaults" to accept them all.
 1. **Whole page target:** reserve `@page`. *(alt: `@body`)*
 2. **Path convention:** web-style — relative to the file, `/x` is the project root.
    *(alt: always project-root-relative)*
-3. **Compiled URL:** `<name>.cdrca.js`, identical in dev and build.
+3. **Compiled URL:** `<name>.rz.js`, identical in dev and build.
 4. **Plugins may add declaration keywords** (`speaker`, `say`, `choice`), collisions are
    errors, qualify with a path.
 5. **Colours:** `#rrggbb` everywhere, legacy `0x…` accepted.
 6. **Error positions:** *(resolved in P1 — no core change needed; see section 11b, point 1.)*
    Errors carry a true line and column.
-7. **Ship `cdrca migrate` in v1.**
+7. **Ship `nbaru migrate` in v1.**
 
 Two smaller ones, low stakes: Quark's unknown-flag strictness (build error in new syntax, lenient
 in old), and whether ember/campfire get new-syntax vocabularies now (P5) or stay legacy-only

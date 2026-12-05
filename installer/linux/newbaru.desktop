@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Newbaru
+GenericName=Newbaru command line
+Comment=CLI, package manager and build tool for the Newbaru animation DSL
+# Newbaru has no window of its own, so this opens a terminal showing `nbaru --help`
+# and leaves the shell open, the same as the Windows Start Menu entry.
+Exec=sh -c "nbaru --help; exec bash"
+Icon=nbaru
+Terminal=true
+Categories=Development;
+Keywords=nbaru;animation;cli;

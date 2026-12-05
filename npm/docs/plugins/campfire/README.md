@@ -1,8 +1,8 @@
 # campfire
 
-Branching dialogue and narrative for [CDRCA](https://github.com/ISLAH-org/CDRCA) —
+Branching dialogue and narrative for Newbaru —
 speakers, typewriter lines, and choices. A standalone plugin, independent
-of and not merged into any other CDRCA project — see
+of and not merged into any other Newbaru project — see
 [Building it, and adding it to a project](#building-it-and-adding-it-to-a-project)
 below for how to try it against your own app.
 
@@ -18,12 +18,12 @@ choice aria "How do you answer?" {
 }
 ```
 
-A full runnable scene: [examples/by-the-lake.cdrca](./examples/by-the-lake.cdrca).
+A full runnable scene: [examples/by-the-lake.rz](./examples/by-the-lake.rz).
 
 ## Why this exists
 
-Nothing else in the CDRCA ecosystem does narrative. Quark is UI
-components, `animations` is 3D scene/prop timelines, `cdrca-reactive-state`
+Nothing else in the Newbaru ecosystem does narrative. Quark is UI
+components, `animations` is 3D scene/prop timelines, `newbaru-reactive-state`
 is data binding — none of them give you a way to say "a character speaks,
 the player picks a response, the story branches." campfire is that: the
 one thing genuinely missing that gives the language some actual
@@ -106,7 +106,7 @@ load campfire.ui       # the default typewriter dialogue box — optional
 - **`campfire.core`** (`campfire-core.js`) is the actual engine: the
   speaker registry, the sequencing queue, `advance()`/`resolveChoice()`.
   It has **zero DOM dependency** — pure logic and an event bus. Every
-  `.cdrca` file using campfire needs this one.
+  `.rz` file using campfire needs this one.
 - **`campfire.ui`** (`campfire-ui.js`) is a default visual layer built
   entirely on `core`'s own public events — a fireside-styled dialogue box
   with a typewriter reveal and animated choice buttons. It's the "charm,"
@@ -137,7 +137,7 @@ campfire-ui.js itself is a real, worked example of this — read it as a
 template for your own alternate UI, not as anything privileged.
 
 **Publishing your own UI for others to use:** this works the same way
-any third-party library works for any CDRCA plugin —
+any third-party library works for any Newbaru plugin —
 
 ```json
 { "type": "library", "providesFor": { "plugin": "campfire", "library": "your-ui-name" } }
@@ -145,38 +145,38 @@ any third-party library works for any CDRCA plugin —
 
 — and from then on, anyone's `load campfire.your-ui-name` resolves to
 your package, without this plugin's author needing to release anything.
-See `PLUGIN-DEVELOPMENT.md` in the `cdrca-ready-for-the-real-world` repo
+See `PLUGIN-DEVELOPMENT.md` in the `newbaru` repo
 for the full mechanism.
 
 ## Building it, and adding it to a project
 
 This plugin was scaffolded and validated using
-[`cdrca-ready-for-the-real-world`](https://github.com/MrGrimJoe/cdrca-ready-for-the-real-world)
+[`newbaru`](https://github.com/MrGrimJoe/newbaru)
 as a *tool* — its documented plugin-hook contract, its real Quark/
-`cdrca-reactive-state` reference implementations, and the real `cdrca`
-tokenizer (as a devDependency, the same way `cdrca-reactive-state`'s own
+`newbaru-reactive-state` reference implementations, and the real `nbaru`
+tokenizer (as a devDependency, the same way `newbaru-reactive-state`'s own
 tests use it) — but it is **not part of that repo**, isn't added to it,
 and doesn't depend on it at runtime. It's a standalone package.
 
 To try it against a real app:
 
 ```
-cdrca create app my-story
+nbaru create app my-story
 cd my-story
 ```
 
 Then point that project's local package resolution at this directory
 (before this is ever published to a registry, that means wiring your
 local store/lock file manually — the same "test against a host app"
-step any new CDRCA plugin goes through) and add:
+step any new Newbaru plugin goes through) and add:
 
 ```
 load campfire.core
 load campfire.ui
 ```
 
-to a `.cdrca` file, along with some `speaker`/`say`/`choice`
-statements, then `cdrca run`.
+to a `.rz` file, along with some `speaker`/`say`/`choice`
+statements, then `nbaru run`.
 
 ## What's actually verified, and what needs your own environment
 
@@ -184,15 +184,15 @@ Everything below this plugin's own boundary is genuinely tested, not
 assumed:
 
 - **Every statement's parsing** — `speaker`, `say`, `choice` — is
-  tested against the **real CDRCA tokenizer** (`npm install cdrca`,
-  `Back-end/Transpiler/Tokenizer.js`), the same way `cdrca-reactive-state`
+  tested against the **real Newbaru tokenizer** (`npm install cdrca`,
+  `Back-end/Transpiler/Tokenizer.js`), the same way `newbaru-reactive-state`
   tests itself, including two real tokenizer quirks this plugin has to
   work around and that its tests pin as regressions: `0xRRGGBB` color
   literals split into two tokens (`"0"` + `"xffcc00"`), and single-
   character identifiers get their `.type` silently corrupted to whatever
   token follows them (confirmed directly, not just assumed from
   Quark's/reactive-state's own comments about it).
-- **The full example file** (`examples/by-the-lake.cdrca`) is tokenized,
+- **The full example file** (`examples/by-the-lake.rz`) is tokenized,
   compiled statement-by-statement through this plugin's real
   `customRule` dispatcher, and the resulting generated JS is actually
   `eval`'d against the real `campfire-core.js` runtime — proving the
@@ -216,24 +216,24 @@ npm test
 `SKIPPED` and exits cleanly otherwise, rather than failing.)
 
 **What isn't verified, and can't be from here:** a true multi-plugin
-integration run through CDRCA's actual `Parser.js`/`FullTranspiler.js` —
+integration run through Newbaru's actual `Parser.js`/`FullTranspiler.js` —
 confirming `campfire` and `animations` (or Quark) genuinely coexist
 inside one real transpile, the way `plugin-architecture.test.js` proves
-for `animations` + Quark in the tooling repo. That needs your own CDRCA
+for `animations` + Quark in the tooling repo. That needs your own Newbaru
 checkout with the plugin-hook system
-(`Back-end/Transpiler/plugin.js`) — the currently-published `cdrca` npm
+(`Back-end/Transpiler/plugin.js`) — the currently-published `nbaru` npm
 package (the one these tests install as a devDependency, for its
 tokenizer) doesn't include it yet, which is exactly why
-`cdrca-reactive-state`'s own `integration.test.js` in the tooling repo is
-gated behind a `CDRCA_RUNTIME_PATH` environment variable rather than
+`newbaru-reactive-state`'s own `integration.test.js` in the tooling repo is
+gated behind a `NEWBARU_RUNTIME_PATH` environment variable rather than
 running by default. Not a gap specific to this plugin — the same one
 every plugin in this ecosystem currently has.
 
 ## Before you publish this
 
-- [ ] Fill in `author` in `cdrca.json` (left blank — not guessed)
+- [ ] Fill in `author` in `newbaru.json` (left blank — not guessed)
 - [ ] Add a real `icon.png` (none is bundled here — a scaffolded plugin
-      from `cdrca create plugin` normally gets a default CDRCA logo
+      from `nbaru create plugin` normally gets a default Newbaru logo
       copied in automatically; this one didn't go through that path)
 - [ ] Decide on a real `repository` URL once this has one
 - [ ] Read through `Campfire.onSignal`'s usage in your own app code once

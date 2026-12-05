@@ -1,6 +1,6 @@
 //! Wires an installed `type: "library"` package into a project — the
 //! third package-type gap alongside `plugin_stage.rs` (plugins) and
-//! `package_stage.rs` (`.cdrca` source packages).
+//! `package_stage.rs` (`.rz` source packages).
 //!
 //! Unlike a plugin's OWN declared `libraries` (staged by
 //! `plugin_stage.rs` right next to the plugin itself), a `type: "library"`
@@ -45,7 +45,7 @@ pub enum LibraryStageOutcome {
     AlreadyStaged,
     /// `node_modules/cdrca` isn't there — `npm install cdrca` must not
     /// have completed.
-    CdrcaNotFound(PathBuf),
+    NewbaruNotFound(PathBuf),
     /// The manifest's declared `entry` file doesn't exist in the
     /// downloaded/unpacked package directory.
     EntryFileNotFound(PathBuf),
@@ -73,9 +73,9 @@ pub fn stage_library(
         return Ok(LibraryStageOutcome::MissingProvidesFor);
     };
 
-    let cdrca_root = project_root.join("node_modules/cdrca");
-    if !cdrca_root.is_dir() {
-        return Ok(LibraryStageOutcome::CdrcaNotFound(cdrca_root));
+    let newbaru_root = project_root.join("node_modules/cdrca");
+    if !newbaru_root.is_dir() {
+        return Ok(LibraryStageOutcome::NewbaruNotFound(newbaru_root));
     }
 
     let entry_src = package_dir.join(&manifest.entry);
@@ -101,11 +101,11 @@ pub fn stage_library(
     // path (enough for `plugin_frontend_patch.rs` to resolve a `@useLib`),
     // not the full manifest (version, author, license, dependencies, ...).
     // Without this copy, nothing downstream that needs the real manifest —
-    // e.g. `cdrca export <library>` — has anywhere to read it from once
+    // e.g. `nbaru export <library>` — has anywhere to read it from once
     // the package is staged.
     let manifest_json = serde_json::to_string_pretty(manifest)?;
-    std::fs::write(staged_dir.join("cdrca.json"), manifest_json)
-        .context("writing staged library's cdrca.json")?;
+    std::fs::write(staged_dir.join("newbaru.json"), manifest_json)
+        .context("writing staged library's newbaru.json")?;
 
     let libraries_json_path = project_root.join(LIBRARIES_JSON_REL);
     let mut entries: Vec<Value> = if libraries_json_path.is_file() {
@@ -159,7 +159,7 @@ pub fn report_outcome(name: &str, outcome: &LibraryStageOutcome) {
         LibraryStageOutcome::AlreadyStaged => {
             // Expected steady state — nothing to report.
         }
-        LibraryStageOutcome::CdrcaNotFound(path) => {
+        LibraryStageOutcome::NewbaruNotFound(path) => {
             eprintln!();
             eprintln!("*** WARNING: library \"{name}\" could NOT be staged ***");
             eprintln!("Expected directory not found: {}", path.display());
@@ -290,10 +290,10 @@ mod tests {
         let staged = staged_library_dir(dir.path()).join("quark-icons/bundle.js");
         assert!(staged.is_file());
 
-        // Regression: a staged library must carry its own cdrca.json (same
+        // Regression: a staged library must carry its own newbaru.json (same
         // as a staged plugin does) — libraries.json alone only has
         // name/providesFor/path, not the full manifest.
-        let staged_manifest = staged_library_dir(dir.path()).join("quark-icons/cdrca.json");
+        let staged_manifest = staged_library_dir(dir.path()).join("quark-icons/newbaru.json");
         assert!(staged_manifest.is_file());
         let parsed: Manifest =
             serde_json::from_str(&std::fs::read_to_string(&staged_manifest).unwrap()).unwrap();

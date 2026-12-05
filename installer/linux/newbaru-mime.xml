@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="text/x-nbaru">
+    <comment>Newbaru source file</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="text-x-nbaru"/>
+    <glob pattern="*.rz"/>
+  </mime-type>
+</mime-info>

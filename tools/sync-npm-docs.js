@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copies every doc, guide and example into npm/docs/ so the published npm
-// package carries them (`cdrca12 docs` reads them from disk, offline).
+// package carries them (`newbaru docs` reads them from disk, offline).
 // Run this before `npm publish`; `--check` exits 1 if npm/docs has drifted
 // (used by CI / verify-all). npm/docs/README.md is the hand-written index and
 // is never touched.

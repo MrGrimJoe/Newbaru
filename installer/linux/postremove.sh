@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs after the package is removed: refresh the caches so the CDRCA icon and
+# Runs after the package is removed: refresh the caches so the Newbaru icon and
 # file type disappear. Must never fail the removal.
 command -v update-mime-database >/dev/null 2>&1 && update-mime-database /usr/share/mime >/dev/null 2>&1
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database /usr/share/applications >/dev/null 2>&1

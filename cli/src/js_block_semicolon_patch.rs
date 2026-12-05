@@ -1,4 +1,4 @@
-//! Patches a project's locally-installed CDRCA copy so `Partial_transpiler.js`
+//! Patches a project's locally-installed Newbaru copy so `Partial_transpiler.js`
 //! emits a trailing `;` after a JS_BLOCK statement's generated IIFE.
 //!
 //! Verified bug (see docs/REACTIVE-STATE.md, bug #6): JS_BLOCK codegen
@@ -6,13 +6,13 @@
 //! top-level statements in the generated output are only separated by
 //! blank lines. JavaScript's automatic semicolon insertion does not treat
 //! a blank line as a statement boundary, so two JS_BLOCKs back to back —
-//! any two directives from Quark, cdrca-reactive-state, or a plain
+//! any two directives from Quark, newbaru-reactive-state, or a plain
 //! `JS { ... }` block — get glued into ONE invalid expression: the first
 //! IIFE's return value "called" with the second IIFE as an argument.
 //! Breaks any file with more than one directive.
 //!
-//! This CLI's own bundled fallback copy of CDRCA
-//! (`cli/src/templates/cdrca-runtime/Back-end/Transpiler/Partial_transpiler.js`)
+//! This CLI's own bundled fallback copy of Newbaru
+//! (`cli/src/templates/newbaru-runtime/Back-end/Transpiler/Partial_transpiler.js`)
 //! is already fixed at the source. This patch exists for the OTHER case: a
 //! project whose `npm install cdrca` pulled in a real, plugin-system-having
 //! published copy that doesn't yet have this fix. Same spirit as
@@ -33,7 +33,7 @@ const PATCHED_MARKER: &str = "})();`, type: \"JS_BLOCK\" };";
 pub enum JsBlockSemicolonPatchOutcome {
     Applied,
     AlreadyPatched,
-    /// The expected unpatched JS_BLOCK codegen line wasn't found — CDRCA's
+    /// The expected unpatched JS_BLOCK codegen line wasn't found — Newbaru's
     /// source may have changed upstream. Never treated as a silent no-op.
     TargetLineNotFound,
     FileNotFound(PathBuf),
@@ -77,21 +77,21 @@ pub fn patch_js_block_semicolon(project_root: &Path) -> Result<JsBlockSemicolonP
 pub fn report_outcome(outcome: &JsBlockSemicolonPatchOutcome) {
     match outcome {
         JsBlockSemicolonPatchOutcome::Applied => {
-            println!("Patched local CDRCA copy: JS_BLOCK trailing-semicolon (ASI collision) fix.");
+            println!("Patched local Newbaru copy: JS_BLOCK trailing-semicolon (ASI collision) fix.");
         }
         JsBlockSemicolonPatchOutcome::AlreadyPatched => {
             // Expected steady state — nothing to report.
         }
         JsBlockSemicolonPatchOutcome::TargetLineNotFound => {
             eprintln!();
-            eprintln!("*** WARNING: CDRCA JS_BLOCK semicolon patch could NOT be applied ***");
+            eprintln!("*** WARNING: Newbaru JS_BLOCK semicolon patch could NOT be applied ***");
             eprintln!(
                 "Expected code shape not found in this project's node_modules/cdrca copy of \
                  Partial_transpiler.js — CDRCA's source may have changed upstream since this \
                  patch was written."
             );
             eprintln!(
-                "Any file with more than one directive (Quark, cdrca-reactive-state, or a plain \
+                "Any file with more than one directive (Quark, newbaru-reactive-state, or a plain \
                  'JS {{ ... }}' block) may produce invalid generated JavaScript until this is \
                  revisited."
             );
@@ -99,7 +99,7 @@ pub fn report_outcome(outcome: &JsBlockSemicolonPatchOutcome) {
         }
         JsBlockSemicolonPatchOutcome::FileNotFound(path) => {
             eprintln!();
-            eprintln!("*** WARNING: CDRCA JS_BLOCK semicolon patch could NOT be applied ***");
+            eprintln!("*** WARNING: Newbaru JS_BLOCK semicolon patch could NOT be applied ***");
             eprintln!("Expected file not found: {}", path.display());
             eprintln!();
         }

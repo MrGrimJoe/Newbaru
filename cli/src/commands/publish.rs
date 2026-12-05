@@ -5,8 +5,8 @@ use crate::manifest::Manifest;
 use crate::registry::RegistryClient;
 
 pub async fn run(project_root: &Path) -> Result<()> {
-    let manifest_path = project_root.join("cdrca.json");
-    let manifest = Manifest::load(&manifest_path).context("loading cdrca.json")?;
+    let manifest_path = project_root.join("newbaru.json");
+    let manifest = Manifest::load(&manifest_path).context("loading newbaru.json")?;
 
     // Fail fast locally before round-tripping a bad request to the registry.
     manifest.validate()?;
@@ -19,7 +19,7 @@ pub async fn run(project_root: &Path) -> Result<()> {
 
     let token = crate::auth::load_token()?;
     if token.is_none() {
-        bail!("not logged in — run 'cdrca login' first");
+        bail!("not logged in — run 'nbaru login' first");
     }
 
     let client = RegistryClient::new(token);

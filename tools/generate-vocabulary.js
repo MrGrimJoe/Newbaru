@@ -13,7 +13,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const RT = path.join(__dirname, "..", "cli", "src", "templates", "cdrca-runtime");
+const RT = path.join(__dirname, "..", "cli", "src", "templates", "newbaru-runtime");
 const QUARK_DIR = path.join(RT, "Front-end", "Transpiler-Plugins", "quark");
 const RENDERER = path.join(RT, "Front-end", "Renderer.js");
 const PLUGIN = path.join(RT, "Back-end", "Transpiler", "Plugins", "grammar", "plugin.js");
@@ -48,12 +48,12 @@ function extractQuark(JSDOM = require("jsdom").JSDOM) {
 }
 
 // The animations plugin's `object <name> = <Ctor>(...)` (v2) needs to resolve
-// `<Ctor>` to the long runtime path CDRCA's Renderer.js actually exposes
+// `<Ctor>` to the long runtime path Newbaru's Renderer.js actually exposes
 // (`RotatingCube` -> `...exampleProps.RotatingCubeProp`). Rather than typing
 // that table by hand (wrong the moment someone adds a prop), extract it
 // statically from Renderer.js's own `exampleProps: { ... }` registry object —
 // the SAME literal a v2-less project already writes by hand, see
-// `templates/starter.cdrca`. Static text extraction, not `vm`-executing the
+// `templates/starter.rz`. Static text extraction, not `vm`-executing the
 // file: Renderer.js needs a real THREE.js + canvas + window to even load.
 function extractAnimationsProps(rendererSrc = fs.readFileSync(RENDERER, "utf8")) {
   const m = /exampleProps:\s*\{([^}]*)\}/.exec(rendererSrc);

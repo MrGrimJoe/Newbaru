@@ -1,5 +1,5 @@
 // A real DOM-level smoke test for campfire-ui.js, using jsdom — same
-// tool cdrca-reactive-state's own runtime.test.js needs for its
+// tool newbaru-reactive-state's own runtime.test.js needs for its
 // DOM-touching parts. Requires `npm install jsdom` (a devDependency the
 // same way it's a devDependency there, not shipped).
 let JSDOM;

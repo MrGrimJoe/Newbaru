@@ -21,7 +21,7 @@
 //      which is what makes hybrids ("soft button in an otherwise
 //      structured app") fall directly out of the existing per-element
 //      CSS-scoping mechanism (scopeCss/applyCss in quark-core.js), not a
-//      new mechanism. Works directly from .cdrca source — quark-core.js's
+//      new mechanism. Works directly from .rz source — quark-core.js's
 //      mount() recognizes the "family:<name>" value prefix and calls
 //      applyToElement itself (see the note at the bottom of this file).
 //
@@ -296,5 +296,5 @@
 // "family:<name>" prefix in the directive's `= value` and calls
 // Quark.families.applyToElement itself (see the "value" handling
 // there). Quark.families.setRoot/applyToElement remain directly
-// callable too, for whole-app application or from outside a .cdrca
+// callable too, for whole-app application or from outside a .rz
 // directive.

@@ -1,28 +1,28 @@
-//! `cdrca export <name>` / `cdrca export` — packages an installed
-//! plugin/library/package (or the current project itself) into a `.mrmib`.
-//! Bare `cdrca export` is fully automatic: everything this project has —
+//! `nbaru export <name>` / `nbaru export` — packages an installed
+//! plugin/library/package (or the current project itself) into a `.ba`.
+//! Bare `nbaru export` is fully automatic: everything this project has —
 //! its own package plus every staged plugin/library/package — each to its
-//! own `.mrmib`, no per-item confirmation.
+//! own `.ba`, no per-item confirmation.
 //!
 //! "Everything this project has" is read from the same on-disk staging
 //! locations `plugin_stage.rs` / `package_stage.rs` / `library_stage.rs`
 //! already write to — this module never talks to the registry or the
 //! local package store (store.rs) directly, since a project can have a
 //! staged plugin whose original store copy was since removed; the staged
-//! copy (with its co-staged cdrca.json — see plugin_stage.rs and the fix
+//! copy (with its co-staged newbaru.json — see plugin_stage.rs and the fix
 //! in library_stage.rs) is the one actually in use by this project and so
 //! the one that should be exported.
 
 use crate::library_stage::LIBRARIES_DIR_REL;
 use crate::manifest::Manifest;
-use crate::mrmib;
+use crate::ba;
 use crate::package_stage::PACKAGES_DIR_REL;
 use crate::plugin_stage::PLUGINS_DIR_REL;
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 
 enum FoundAt {
-    /// The current project's own cdrca.json at its root.
+    /// The current project's own newbaru.json at its root.
     ThisProject,
     Plugin(PathBuf),
     Library(PathBuf),
@@ -51,7 +51,7 @@ fn dir_of(found: &FoundAt, project_root: &Path) -> PathBuf {
 fn discover_all(project_root: &Path) -> Result<Vec<FoundAt>> {
     let mut found = Vec::new();
 
-    if project_root.join("cdrca.json").is_file() {
+    if project_root.join("newbaru.json").is_file() {
         found.push(FoundAt::ThisProject);
     }
 
@@ -59,7 +59,7 @@ fn discover_all(project_root: &Path) -> Result<Vec<FoundAt>> {
     if plugins_root.is_dir() {
         for entry in std::fs::read_dir(&plugins_root)? {
             let entry = entry?;
-            if entry.file_type()?.is_dir() && entry.path().join("cdrca.json").is_file() {
+            if entry.file_type()?.is_dir() && entry.path().join("newbaru.json").is_file() {
                 found.push(FoundAt::Plugin(entry.path()));
             }
         }
@@ -69,7 +69,7 @@ fn discover_all(project_root: &Path) -> Result<Vec<FoundAt>> {
     if libraries_root.is_dir() {
         for entry in std::fs::read_dir(&libraries_root)? {
             let entry = entry?;
-            if entry.file_type()?.is_dir() && entry.path().join("cdrca.json").is_file() {
+            if entry.file_type()?.is_dir() && entry.path().join("newbaru.json").is_file() {
                 found.push(FoundAt::Library(entry.path()));
             }
         }
@@ -79,7 +79,7 @@ fn discover_all(project_root: &Path) -> Result<Vec<FoundAt>> {
     if packages_root.is_dir() {
         for entry in std::fs::read_dir(&packages_root)? {
             let entry = entry?;
-            if entry.file_type()?.is_dir() && entry.path().join("cdrca.json").is_file() {
+            if entry.file_type()?.is_dir() && entry.path().join("newbaru.json").is_file() {
                 found.push(FoundAt::Package(entry.path()));
             }
         }
@@ -93,8 +93,8 @@ fn discover_all(project_root: &Path) -> Result<Vec<FoundAt>> {
 /// itself while also having a same-named dependency staged is an edge
 /// case, but "the thing right here" is the least surprising match).
 fn discover_one(project_root: &Path, name: &str) -> Result<FoundAt> {
-    if project_root.join("cdrca.json").is_file() {
-        let m = Manifest::load(&project_root.join("cdrca.json"))?;
+    if project_root.join("newbaru.json").is_file() {
+        let m = Manifest::load(&project_root.join("newbaru.json"))?;
         if m.name == name {
             return Ok(FoundAt::ThisProject);
         }
@@ -106,39 +106,39 @@ fn discover_one(project_root: &Path, name: &str) -> Result<FoundAt> {
     ];
     for (dir_rel, wrap) in candidates {
         let dir = project_root.join(dir_rel).join(name);
-        if dir.join("cdrca.json").is_file() {
+        if dir.join("newbaru.json").is_file() {
             return Ok(wrap(dir));
         }
     }
     bail!(
         "'{name}' isn't this project's own package and isn't staged as a plugin, library, or \
-         package here — run `cdrca list` to see what's installed, or `cdrca export` with no \
+         package here — run `nbaru list` to see what's installed, or `nbaru export` with no \
          name to export everything this project has"
     );
 }
 
 fn export_one(project_root: &Path, found: FoundAt, out_dir: &Path) -> Result<PathBuf> {
     export_one_to(project_root, found, |m| {
-        out_dir.join(format!("{}-{}.mrmib", m.name, m.version))
+        out_dir.join(format!("{}-{}.ba", m.name, m.version))
     })
 }
 
 /// Same as `export_one`, but the caller decides the exact destination file
-/// from the loaded manifest (so `run_named` can honour `--out <file>.mrmib`).
+/// from the loaded manifest (so `run_named` can honour `--out <file>.ba`).
 fn export_one_to(
     project_root: &Path,
     found: FoundAt,
     dest_for: impl FnOnce(&Manifest) -> PathBuf,
 ) -> Result<PathBuf> {
     let dir = dir_of(&found, project_root);
-    let manifest = Manifest::load(&dir.join("cdrca.json"))
-        .with_context(|| format!("loading cdrca.json from {}", dir.display()))?;
+    let manifest = Manifest::load(&dir.join("newbaru.json"))
+        .with_context(|| format!("loading newbaru.json from {}", dir.display()))?;
     let dest = dest_for(&manifest);
     if let Some(parent) = dest.parent().filter(|p| !p.as_os_str().is_empty()) {
         std::fs::create_dir_all(parent)
             .with_context(|| format!("creating {}", parent.display()))?;
     }
-    let mrmib::PackOutcome::Written(path) = mrmib::pack(&dir, &dest)
+    let ba::PackOutcome::Written(path) = ba::pack(&dir, &dest)
         .with_context(|| format!("packing {} ({})", manifest.name, describe(&found)))?;
     println!(
         "Exported {} ({}) -> {}",
@@ -149,14 +149,14 @@ fn export_one_to(
     Ok(path)
 }
 
-/// `cdrca export <name>`.
+/// `nbaru export <name>`.
 pub fn run_named(project_root: &Path, name: &str, out: Option<&str>) -> Result<()> {
     let found = discover_one(project_root, name)?;
     match out {
         // `--help` documents --out as "the exact file path when a name is
-        // given", so a path ending in `.mrmib` is the archive itself, not
+        // given", so a path ending in `.ba` is the archive itself, not
         // a directory to create and drop a file into.
-        Some(o) if o.ends_with(".mrmib") => {
+        Some(o) if o.ends_with(".ba") => {
             let exact = PathBuf::from(o);
             export_one_to(project_root, found, move |_| exact)?;
         }
@@ -172,7 +172,7 @@ pub fn run_named(project_root: &Path, name: &str, out: Option<&str>) -> Result<(
     Ok(())
 }
 
-/// `cdrca export` with no name — everything, automatically, no per-item
+/// `nbaru export` with no name — everything, automatically, no per-item
 /// confirmation. Writes into `<project>/exports/` by default so a bare
 /// "export everything" run doesn't scatter files across the project root
 /// (unlike `run_named`/`pack`, which default next to the project itself —
@@ -188,7 +188,7 @@ pub fn run_all(project_root: &Path, out: Option<&str>) -> Result<()> {
     let all = discover_all(project_root)?;
     if all.is_empty() {
         println!(
-            "Nothing to export — no cdrca.json here, and no staged plugins/libraries/packages found."
+            "Nothing to export — no newbaru.json here, and no staged plugins/libraries/packages found."
         );
         return Ok(());
     }
@@ -239,7 +239,7 @@ mod tests {
             libraries: HashMap::new(),
             provides_for: None,
         };
-        std::fs::write(dir.join("cdrca.json"), serde_json::to_string_pretty(&m).unwrap()).unwrap();
+        std::fs::write(dir.join("newbaru.json"), serde_json::to_string_pretty(&m).unwrap()).unwrap();
         std::fs::write(dir.join("entry.txt"), "x").unwrap();
     }
 
@@ -248,16 +248,16 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         write_manifest(tmp.path(), "my-app", PackageType::App);
         run_named(tmp.path(), "my-app", None).unwrap();
-        assert!(tmp.path().join("my-app-1.0.0.mrmib").is_file());
+        assert!(tmp.path().join("my-app-1.0.0.ba").is_file());
     }
 
     #[test]
     fn out_ending_in_mrmib_is_the_exact_file_not_a_directory() {
         let tmp = tempfile::tempdir().unwrap();
         write_manifest(tmp.path(), "my-app", PackageType::App);
-        let out = tmp.path().join("nested/custom-name.mrmib");
+        let out = tmp.path().join("nested/custom-name.ba");
         run_named(tmp.path(), "my-app", Some(out.to_str().unwrap())).unwrap();
-        assert!(out.is_file(), "--out <x>.mrmib must be written as a file");
+        assert!(out.is_file(), "--out <x>.ba must be written as a file");
     }
 
     #[test]
@@ -266,7 +266,7 @@ mod tests {
         write_manifest(tmp.path(), "my-app", PackageType::App);
         let out = tmp.path().join("outdir");
         run_named(tmp.path(), "my-app", Some(out.to_str().unwrap())).unwrap();
-        assert!(out.join("my-app-1.0.0.mrmib").is_file());
+        assert!(out.join("my-app-1.0.0.ba").is_file());
     }
 
     #[test]
@@ -275,7 +275,7 @@ mod tests {
         let plugin_dir = tmp.path().join(PLUGINS_DIR_REL).join("cool-plugin");
         write_manifest(&plugin_dir, "cool-plugin", PackageType::Plugin);
         run_named(tmp.path(), "cool-plugin", None).unwrap();
-        assert!(tmp.path().join("cool-plugin-1.0.0.mrmib").is_file());
+        assert!(tmp.path().join("cool-plugin-1.0.0.ba").is_file());
     }
 
     #[test]
@@ -284,20 +284,20 @@ mod tests {
         let lib_dir = tmp.path().join(LIBRARIES_DIR_REL).join("cool-lib");
         write_manifest(&lib_dir, "cool-lib", PackageType::Library);
         // Library manifests require provides_for to validate — patch it in.
-        let raw = std::fs::read_to_string(lib_dir.join("cdrca.json")).unwrap();
+        let raw = std::fs::read_to_string(lib_dir.join("newbaru.json")).unwrap();
         let mut v: serde_json::Value = serde_json::from_str(&raw).unwrap();
         v["providesFor"] = serde_json::json!({"plugin": "quark", "library": "icons"});
-        std::fs::write(lib_dir.join("cdrca.json"), serde_json::to_string_pretty(&v).unwrap()).unwrap();
+        std::fs::write(lib_dir.join("newbaru.json"), serde_json::to_string_pretty(&v).unwrap()).unwrap();
 
         run_named(tmp.path(), "cool-lib", None).unwrap();
-        assert!(tmp.path().join("cool-lib-1.0.0.mrmib").is_file());
+        assert!(tmp.path().join("cool-lib-1.0.0.ba").is_file());
     }
 
     #[test]
     fn unknown_name_is_a_clear_error_listing_what_to_do_instead() {
         let tmp = tempfile::tempdir().unwrap();
         let err = run_named(tmp.path(), "does-not-exist", None).unwrap_err();
-        assert!(err.to_string().contains("cdrca export"));
+        assert!(err.to_string().contains("nbaru export"));
     }
 
     #[test]
@@ -317,9 +317,9 @@ mod tests {
 
         run_all(tmp.path(), None).unwrap();
         let exports_dir = tmp.path().join("exports");
-        assert!(exports_dir.join("my-app-1.0.0.mrmib").is_file());
-        assert!(exports_dir.join("p1-1.0.0.mrmib").is_file());
-        assert!(exports_dir.join("pkg1-1.0.0.mrmib").is_file());
+        assert!(exports_dir.join("my-app-1.0.0.ba").is_file());
+        assert!(exports_dir.join("p1-1.0.0.ba").is_file());
+        assert!(exports_dir.join("pkg1-1.0.0.ba").is_file());
     }
 
     #[test]
@@ -336,11 +336,11 @@ mod tests {
         let broken_dir = tmp.path().join(PLUGINS_DIR_REL).join("broken");
         std::fs::create_dir_all(&broken_dir).unwrap();
         std::fs::write(
-            broken_dir.join("cdrca.json"),
+            broken_dir.join("newbaru.json"),
             r#"{"name":"","version":"1.0.0","description":"","type":"plugin","entry":"e","icon":"","author":"","license":"IOSL","repository":""}"#,
         ).unwrap();
 
         run_all(tmp.path(), None).unwrap();
-        assert!(tmp.path().join("exports/my-app-1.0.0.mrmib").is_file());
+        assert!(tmp.path().join("exports/my-app-1.0.0.ba").is_file());
     }
 }

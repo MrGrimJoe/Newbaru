@@ -1,14 +1,14 @@
 # Quark — the built-in `@directive` UI component layer
 
 > **New to Quark?** This page is the internals/mechanism reference — how
-> it's wired into CDRCA, the component registry, the token system, how to
+> it's wired into Newbaru, the component registry, the token system, how to
 > add a new component. For a tutorial and the full directive/component
 > syntax you'll actually type, start with
 > **[QUARK-SYNTAX.md](./guides/QUARK-SYNTAX.md)** instead, then come back
 > here once you want to know *how* it works rather than just *how to use*
 > it.
 
-Quark lets a `.cdrca` file apply a prebuilt, reusable UI component to a real
+Quark lets a `.rz` file apply a prebuilt, reusable UI component to a real
 HTML element with one line, instead of hand-coding it:
 
 ```
@@ -26,35 +26,35 @@ with no HTML rewrite:
 @mainNav navbar.floating
 ```
 
-Quark is **built into the CLI itself** — every `cdrca create app` and
-`cdrca install cdrca` stages it into your project automatically. There's no
-`cdrca.json` dependency entry, no registry involvement, and no install-time
+Quark is **built into the CLI itself** — every `nbaru create app` and
+`nbaru install newbaru` stages it into your project automatically. There's no
+`newbaru.json` dependency entry, no registry involvement, and no install-time
 confirmation prompt for it (see [PLUGIN-PERMISSIONS.md](./PLUGIN-PERMISSIONS.md)
 for why it's exempt from the ecosystem plugin flow).
 
-## Status: verified working end-to-end against a real CDRCA source checkout
+## Status: verified working end-to-end against a real Newbaru source checkout
 
-Quark's parser hook (`plugin.js`) registers on CDRCA's real
+Quark's parser hook (`plugin.js`) registers on Newbaru's real
 `("syntax", "customRule")` transpiler extension point
 (`Back-end/Transpiler/plugin.js`). This is no longer a theoretical
-integration — it has been run through CDRCA's actual transpiler
-(`transpiler.transpile(...)`, not a mock) with real `.cdrca` source
+integration — it has been run through Newbaru's actual transpiler
+(`transpiler.transpile(...)`, not a mock) with real `.rz` source
 containing `@id component.variant` directives, and confirmed to produce
 correct final output. Three real bugs were found and fixed in the course
-of that verification, all now fixed at the CDRCA source level (not just
+of that verification, all now fixed at the Newbaru source level (not just
 worked around here):
 
 1. **Plugin registration shape.** `plugin.js` was calling its first
-   argument directly as the register function; CDRCA's real sandboxed
+   argument directly as the register function; Newbaru's real sandboxed
    plugin loader actually passes `{ register: fn }`. Every plugin load
    would have thrown. Fixed: `plugin.js` now calls `pluginAPI.register(...)`.
-2. **Multi-token values.** CDRCA's real tokenizer splits a hex color
+2. **Multi-token values.** Newbaru's real tokenizer splits a hex color
    like `#2563eb` into three separate tokens (`#`, a number token
    `2563`, and an identifier token `eb`), not one. `plugin.js` now
    concatenates every token up to the terminating newline instead of
    assuming the value is a single token.
 3. **`JS_BLOCK` statements were silently dropped from final output —
-   a real, previously-unknown bug in CDRCA itself, unrelated to Quark's
+   a real, previously-unknown bug in Newbaru itself, unrelated to Quark's
    own code.** `FullTranspiler.js`'s `reshapeToInps()` only forwards a
    statement into the final output if its `type` is one of a hardcoded
    set of known keys (`ACTION_DEF`, `PROP_DEF`, `scenes`, etc.) —
@@ -86,7 +86,7 @@ worked around here):
 
 Three more bugs were found in this same verification pass that are
 **not** Quark-specific — they block any plugin that compiles to a
-`JS_BLOCK` (this repo's own `cdrca-reactive-state` included), and one
+`JS_BLOCK` (this repo's own `newbaru-reactive-state` included), and one
 blocks the CLI's own plugin *installation* step. See
 [REACTIVE-STATE.md](./REACTIVE-STATE.md) for the full repro + fix of
 each, and for one candidate bug from the same investigation that
@@ -95,7 +95,7 @@ mismatch, already covered by point 1 above, that only would have
 existed if this repo's host and Quark's `plugin.js` disagreed on
 calling convention — they don't).
 
-A real integration test suite (`tests/quark.test.js` in the CDRCA source
+A real integration test suite (`tests/quark.test.js` in the Newbaru source
 repo, run with `node tests/quark.test.js` — no mocks, calls the actual
 `transpiler.transpile()`) covers points 1–3 above: a directive alone, a
 directive with a multi-token hex value, multiple directives in source
@@ -105,31 +105,31 @@ workaround) is covered by this repo's own reproduction against
 `Tokenizer.js` directly plus an end-to-end transpile — see
 REACTIVE-STATE.md's test notes.
 
-**This applies out of the box via `cdrca create app` / `cdrca install cdrca`.**
-This CLI bundles the exact fixed CDRCA source checkout described above
+**This applies out of the box via `nbaru create app` / `nbaru install newbaru`.**
+This CLI bundles the exact fixed Newbaru source checkout described above
 directly into the binary (see
-[ARCHITECTURE.md#bundled-cdrca-runtime-fallback](./ARCHITECTURE.md#bundled-cdrca-runtime-fallback))
+[ARCHITECTURE.md#bundled-newbaru-runtime-fallback](./ARCHITECTURE.md#bundled-newbaru-runtime-fallback))
 and installs it automatically whenever `npm install cdrca` produces a
 copy missing the plugin-hook system — which, as of this CLI version, is
 every copy from the currently-published npm package. You don't need to
-do anything extra: `cdrca doctor` / `QuarkPatchOutcome::PluginSystemNotPresent`
+do anything extra: `nbaru doctor` / `QuarkPatchOutcome::PluginSystemNotPresent`
 only fire if that automatic fallback itself somehow fails (e.g. the
 bundled runtime's own `npm install` for its express/prettier/vm
 dependencies fails) — not as the expected steady state.
 
 **The page-loading question is also resolved, not just documented as a gap.**
-CDRCA's actual `Front-end/index.html` (the page the transpiled `JS_BLOCK`
+Newbaru's actual `Front-end/index.html` (the page the transpiled `JS_BLOCK`
 code runs in via `eval()`) has a persistent `#quarkRoot` container —
 unlike the 3D scene, which is torn down and recreated on every
 `refreshPreview()`, this element is never removed, so Quark component
 instances mounted into it survive re-evaluation — plus `quark-core.js`
 and `quark-ui.js` always loaded, and `quark-components.js`/
-`quark-templates.js` loaded only when a project's own `.cdrca` files
+`quark-templates.js` loaded only when a project's own `.rz` files
 declare them via `@useLib` (see
 [PLUGIN-LIBRARIES.md](./PLUGIN-LIBRARIES.md)), so `Quark`/`Quark.UI` are
 real, loaded objects by the time any `@id` directive's generated code
-runs. One real limitation remains, inherent to CDRCA itself rather than
-to Quark: there is no DOM-authoring primitive anywhere in the `.cdrca`
+runs. One real limitation remains, inherent to Newbaru itself rather than
+to Quark: there is no DOM-authoring primitive anywhere in the `.rz`
 language, so a directive can only target an element that already
 exists — which today means a developer creates it themselves via their
 own `JS_BLOCK` (the same mechanism Quark's own directive compiles to),
@@ -147,7 +147,7 @@ only) version of Quark used — `plugin.js`'s tokenizer logic has not changed
 at all. What's new is entirely in how the runtime (`quark-core.js`)
 *interprets* the modifier chain:
 
-- `<elementId>` — must match the `id` of a real element in the page CDRCA
+- `<elementId>` — must match the `id` of a real element in the page Newbaru
   renders into. Quark resolves it with `document.getElementById` at the
   point the generated code runs.
 - `<preset>` — which registered **component** to apply (see
@@ -173,7 +173,7 @@ Quark ships more than just its `@id component.variant` engine — the
 component library itself (`quark-components.js`), the structural
 scaffolding helpers (`quark-templates.js`), and the design-families
 token sets (`quark-families.js`, see below) are separate, optional
-bundles. A `.cdrca` file declares which ones it actually needs with:
+bundles. A `.rz` file declares which ones it actually needs with:
 
 ```
 load quark.components
@@ -186,7 +186,7 @@ that never calls `Quark.templates.scaffold(...)` doesn't need
 `@useLib quark.templates` at all. See
 [PLUGIN-LIBRARIES.md](./PLUGIN-LIBRARIES.md) for the full design,
 including why this has to be resolved statically (by the CLI scanning
-your `.cdrca` source at `create`/`install` time) rather than at
+your `.rz` source at `create`/`install` time) rather than at
 runtime — the short version is that a file's entire generated output
 runs inside one synchronous `eval()`, so there's no point mid-script to
 pause and inject a new `<script>` tag.
@@ -233,7 +233,7 @@ A plain color value still works exactly as before and is unaffected —
 returns the full set with a one-line description of each, and
 `Quark.families.applyToElement(elementId, familyName)` /
 `Quark.families.setRoot(familyName)` are directly callable from
-outside a `.cdrca` directive too, e.g. from a `js { ... }` block or
+outside a `.rz` directive too, e.g. from a `js { ... }` block or
 your own app code.
 
 Families only ever override token names components already read
@@ -513,9 +513,9 @@ mechanism itself works (below), not the list of what's registered.
 
 ## One real limitation, not hidden
 
-CDRCA only runs a plugin's `customRule` hook unconditionally for `.cdrca`
+Newbaru only runs a plugin's `customRule` hook unconditionally for `.rz`
 files that declare **no** `@syntaxPlugin` list at all
-(`isHookAllowedForMeta` in CDRCA's `plugin.js` treats an empty list as
+(`isHookAllowedForMeta` in Newbaru's `plugin.js` treats an empty list as
 "allow everything," but a non-empty list becomes an explicit allowlist). So
 `@id component.variant` directives work out of the box in ordinary files,
 but a file that explicitly opts into other syntax plugins
@@ -524,11 +524,11 @@ using it. This hasn't been raised with Ayyan yet.
 
 ## Where the files live
 
-Only `plugin.js` runs server-side — it's the only file CDRCA's own
+Only `plugin.js` runs server-side — it's the only file Newbaru's own
 `Back-end/Transpiler/plugin.js` ever `require()`s. Every other Quark
 file (`quark-core.js`, `quark-ui.js`, and the library bundles) is
 browser-only and lives exclusively under the project's `Front-end/`
-copy, loaded via `<script>` tags into the actual page CDRCA's
+copy, loaded via `<script>` tags into the actual page Newbaru's
 `Front-end/index.js` `eval()`s generated code into.
 
 | Path (relative to a project) | What | Staged when |
@@ -537,19 +537,19 @@ copy, loaded via `<script>` tags into the actual page CDRCA's
 | `node_modules/cdrca/Back-end/Transpiler/Plugins/plugins.json` | Merged-in `"quark"` entry (`uses: [["syntax","customRule"]]`, `permissions: []`). | Always (entry added once, never duplicated) |
 | `node_modules/cdrca/Front-end/Transpiler-Plugins/quark/quark-core.js` | The component registry, design tokens, and mount/unmount engine. Loaded first. | Always |
 | `.../quark/quark-ui.js` | The `Quark.UI.mount(...)` compatibility shim — the exact call shape `plugin.js`'s generated code invokes. Loaded last. | Always |
-| `.../quark/quark-components.js` | The built-in component library. Loaded between `quark-core.js` and `quark-ui.js`. | Only if some `.cdrca` file in the project has `@useLib quark.components` |
-| `.../quark/quark-templates.js` | Structural scaffolding helpers. Loaded between `quark-core.js` and `quark-ui.js`. | Only if some `.cdrca` file in the project has `@useLib quark.templates` |
-| `.../quark/quark-families.js` | Design-family token sets (`structured`/`soft`/`bold`). Loaded between `quark-core.js` and `quark-ui.js`. | Only if some `.cdrca` file in the project has `@useLib quark.families` |
+| `.../quark/quark-components.js` | The built-in component library. Loaded between `quark-core.js` and `quark-ui.js`. | Only if some `.rz` file in the project has `@useLib quark.components` |
+| `.../quark/quark-templates.js` | Structural scaffolding helpers. Loaded between `quark-core.js` and `quark-ui.js`. | Only if some `.rz` file in the project has `@useLib quark.templates` |
+| `.../quark/quark-families.js` | Design-family token sets (`structured`/`soft`/`bold`). Loaded between `quark-core.js` and `quark-ui.js`. | Only if some `.rz` file in the project has `@useLib quark.families` |
 | `node_modules/cdrca/Front-end/index.html` | Patched with a managed `<!-- QUARK:START -->...<!-- QUARK:END -->` block: a persistent `#quarkRoot` container plus whichever `<script>` tags apply per the row above. | Always re-patched (see below) |
 
 All of this is (re-)written by `cli/src/quark_patch.rs` every time
-`cdrca create app` or `cdrca install cdrca` runs — same idempotent,
+`nbaru create app` or `nbaru install newbaru` runs — same idempotent,
 loud-on-failure approach as the port patch (see
 [ARCHITECTURE.md#quark-ui-directive-patching](./ARCHITECTURE.md#quark-ui-directive-patching)).
 The backend plugin files and `quark-core.js`/`quark-ui.js` are always
 refreshed to match whatever version shipped with your CLI. The
 `index.html` block is fully replaced (not appended to) on every run —
-so if you remove a `@useLib` line and re-run `cdrca install cdrca`,
+so if you remove a `@useLib` line and re-run `nbaru install newbaru`,
 the now-unused library's `<script>` tag is removed too, not left
 behind. See [PLUGIN-LIBRARIES.md](./PLUGIN-LIBRARIES.md) for the full
 design behind why library selection works this way.

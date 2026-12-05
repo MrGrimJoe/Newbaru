@@ -1,77 +1,77 @@
 {
-  "name": "cdrca-vscode",
-  "displayName": "CDRCA",
-  "description": "Language support, project scaffolding, and a run button for CDRCA animation projects.",
+  "name": "newbaru-vscode",
+  "displayName": "Newbaru",
+  "description": "Language support, project scaffolding, and a run button for Newbaru projects.",
   "version": "0.1.0",
-  "icon": "icons/cdrca-logo.png",
-  "publisher": "islah",
+  "icon": "icons/newbaru-logo.png",
+  "publisher": "mrmib",
   "repository": {
     "type": "git",
-    "url": "https://github.com/MrGrimJoe/cdrca-ready-for-the-real-world.git"
+    "url": "https://github.com/MrGrimJoe/newbaru.git"
   },
   "engines": { "vscode": "^1.85.0" },
   "categories": ["Programming Languages", "Other"],
   "activationEvents": [
-    "workspaceContains:cdrca.json",
-    "onLanguage:cdrca"
+    "workspaceContains:newbaru.json",
+    "onLanguage:newbaru"
   ],
   "main": "./src/extension.js",
   "contributes": {
     "languages": [
       {
-        "id": "cdrca",
-        "aliases": ["CDRCA"],
-        "extensions": [".cdrca"],
+        "id": "newbaru",
+        "aliases": ["Newbaru"],
+        "extensions": [".rz"],
         "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
       {
-        "language": "cdrca",
-        "scopeName": "source.cdrca",
-        "path": "./syntaxes/cdrca.tmLanguage.json"
+        "language": "newbaru",
+        "scopeName": "source.rz",
+        "path": "./syntaxes/newbaru.tmLanguage.json"
       }
     ],
     "commands": [
       {
-        "command": "cdrca.createProject",
-        "title": "CDRCA: Create New Project"
+        "command": "newbaru.createProject",
+        "title": "Newbaru: Create New Project"
       },
       {
-        "command": "cdrca.runFile",
-        "title": "CDRCA: Run",
+        "command": "newbaru.runFile",
+        "title": "Newbaru: Run",
         "icon": "$(play)"
       },
       {
-        "command": "cdrca.stopFile",
-        "title": "CDRCA: Stop",
+        "command": "newbaru.stopFile",
+        "title": "Newbaru: Stop",
         "icon": "$(debug-stop)"
       }
     ],
     "menus": {
       "editor/title": [
         {
-          "command": "cdrca.runFile",
-          "when": "resourceExtname == .cdrca",
+          "command": "newbaru.runFile",
+          "when": "resourceExtname == .rz",
           "group": "navigation"
         },
         {
-          "command": "cdrca.stopFile",
-          "when": "resourceExtname == .cdrca",
+          "command": "newbaru.stopFile",
+          "when": "resourceExtname == .rz",
           "group": "navigation"
         }
       ],
       "commandPalette": [
-        { "command": "cdrca.createProject" },
-        { "command": "cdrca.runFile", "when": "resourceExtname == .cdrca" },
-        { "command": "cdrca.stopFile", "when": "resourceExtname == .cdrca" }
+        { "command": "newbaru.createProject" },
+        { "command": "newbaru.runFile", "when": "resourceExtname == .rz" },
+        { "command": "newbaru.stopFile", "when": "resourceExtname == .rz" }
       ]
     },
     "iconThemes": [
       {
-        "id": "cdrca-icons",
-        "label": "CDRCA Icons",
-        "path": "./icons/theme/cdrca-icon-theme.json"
+        "id": "newbaru-icons",
+        "label": "Newbaru Icons",
+        "path": "./icons/theme/newbaru-icon-theme.json"
       }
     ]
   }

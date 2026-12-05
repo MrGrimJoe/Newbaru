@@ -147,37 +147,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cdrca"
-version = "0.2.9"
-dependencies = [
- "anyhow",
- "chrono",
- "clap",
- "directories",
- "encoding_rs",
- "flate2",
- "futures-util",
- "getrandom",
- "hashbrown",
- "hex",
- "idna 0.5.0",
- "indexmap",
- "indicatif",
- "keyring",
- "reqwest",
- "semver",
- "serde",
- "serde_json",
- "sha2",
- "tar",
- "tempfile",
- "thiserror",
- "tokio",
- "url",
- "uuid",
-]
-
-[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -774,6 +743,37 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "nbaru"
+version = "0.2.9"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "clap",
+ "directories",
+ "encoding_rs",
+ "flate2",
+ "futures-util",
+ "getrandom",
+ "hashbrown",
+ "hex",
+ "idna 0.5.0",
+ "indexmap",
+ "indicatif",
+ "keyring",
+ "reqwest",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tar",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "url",
+ "uuid",
 ]
 
 [[package]]

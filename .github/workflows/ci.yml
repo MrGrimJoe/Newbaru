@@ -35,13 +35,13 @@ jobs:
       # Everything tools/verify-all.sh lists under "Prerequisites".
       - name: Install JS dependencies
         run: |
-          RT=cli/src/templates/cdrca-runtime
+          RT=cli/src/templates/newbaru-runtime
           npm install --no-audit --no-fund --no-save jsdom@24
-          for d in cli "$RT" "$RT/Back-end/Transpiler/Plugins/grammar" plugins/cdrca-reactive-state plugins/ember plugins/campfire; do
+          for d in cli "$RT" "$RT/Back-end/Transpiler/Plugins/grammar" plugins/newbaru-reactive-state plugins/ember plugins/campfire; do
             (cd "$d" && npm install --no-audit --no-fund)
           done
           (cd "$RT" && npm install --no-audit --no-fund --no-save jsdom@24)
-          (cd plugins/cdrca-reactive-state && npm install --no-audit --no-fund --no-save jsdom@24)
+          (cd plugins/newbaru-reactive-state && npm install --no-audit --no-fund --no-save jsdom@24)
 
       # Runs every check in the repo (cargo test, the grammar/plugin/runtime
       # suites, ember and campfire, the docs and corpus checks) and fails the

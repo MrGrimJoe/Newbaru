@@ -15,3 +15,6 @@ installer/rustup-init.exe
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Dependencies installed locally by the test/verify scripts
+node_modules/

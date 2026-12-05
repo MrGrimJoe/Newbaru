@@ -1,0 +1,24 @@
+{
+  "name": "newbaru-reactive-state",
+  "version": "0.1.0",
+  "description": "Lightweight reactive state + DOM data-binding for Newbaru: declare state, bind it to existing HTML, react to events \u2014 no virtual DOM, no framework.",
+  "type": "plugin",
+  "entry": "plugin.js",
+  "icon": "icon.png",
+  "author": "MrMIB",
+  "license": "IOSL",
+  "repository": "https://github.com/MrGrimJoe/newbaru",
+  "dependencies": {},
+  "permissions": [],
+  "uses": [
+    [
+      "syntax",
+      "customRule"
+    ]
+  ],
+  "libraries": {
+    "core": "runtime.js",
+    "store": "reactive-state-store.js",
+    "query": "reactive-state-query.js"
+  }
+}

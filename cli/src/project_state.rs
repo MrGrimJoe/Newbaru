@@ -1,36 +1,36 @@
-//! Per-project local state — deliberately kept OUT of cdrca.json, which is
+//! Per-project local state — deliberately kept OUT of newbaru.json, which is
 //! a fixed contract shared with the registry website and shouldn't grow
 //! implementation-detail fields. Tracks things decided once at create/
 //! install time, like the port baked into this project's patched local
-//! CDRCA copy (see patch.rs) — not renegotiated on every `cdrca run`.
+//! Newbaru copy (see patch.rs) — not renegotiated on every `nbaru run`.
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-pub const STATE_FILE: &str = ".cdrca-state.json";
+pub const STATE_FILE: &str = ".newbaru-state.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ProjectState {
-    /// Port baked into this project via the CDRCA_PORT patch. None until
+    /// Port baked into this project via the NEWBARU_PORT patch. None until
     /// a create/install step has run.
     pub port: Option<u16>,
     /// Whether patch::patch_port() succeeded for this project. If false,
-    /// `port` may still be set, but CDRCA_PORT is silently ignored by the
+    /// `port` may still be set, but NEWBARU_PORT is silently ignored by the
     /// unpatched server and it falls back to its hardcoded 3000.
     pub port_patch_applied: bool,
     /// Whether quark_patch::patch_quark() reported a fully active state
     /// (QuarkPatchOutcome::is_ok()) for this project. False covers both
     /// "not staged" (npm install cdrca hasn't run) and "staged but inert"
-    /// (this project's local CDRCA copy predates the plugin-hook system)
+    /// (this project's local Newbaru copy predates the plugin-hook system)
     /// — either way, `@id component.variant` directives won't work yet.
     pub quark_patch_applied: bool,
     /// Whether the four verified-bug patches that block ANY plugin (not
     /// just Quark) — fulltranspiler_patch, parser_spacing_patch, and
     /// js_block_semicolon_patch — all reported an ok outcome. `#[serde(default)]`
-    /// so a `.cdrca-state.json` written before this field existed still
+    /// so a `.newbaru-state.json` written before this field existed still
     /// deserializes (as `false`, meaning "unknown/not yet verified" —
-    /// harmless since `cdrca install`/`create` re-check and update it
+    /// harmless since `nbaru install`/`create` re-check and update it
     /// every run regardless).
     #[serde(default)]
     pub plugin_pipeline_patch_applied: bool,

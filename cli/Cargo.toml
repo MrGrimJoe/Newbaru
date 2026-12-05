@@ -1,12 +1,12 @@
 [package]
-name = "cdrca"
+name = "nbaru"
 version = "0.2.9"
 edition = "2021"
-description = "CLI, package manager, and build tool for the CDRCA animation DSL"
-license = "IOSL"
+description = "CLI, package manager, and build tool for the Newbaru language"
+license = "SEE LICENSE IN LICENSE.md"
 
 [[bin]]
-name = "cdrca"
+name = "nbaru"
 path = "src/main.rs"
 
 [dependencies]

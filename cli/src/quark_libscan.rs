@@ -1,9 +1,9 @@
 //! Static `@useLib <pluginName>.<libraryName>` scanner.
 //!
-//! Why this exists instead of a runtime loader: a `.cdrca` file's
+//! Why this exists instead of a runtime loader: a `.rz` file's
 //! generated code (including any `Quark.__declareLib(...)` calls a
 //! `@useLib` directive compiles to — see `templates/plugins/quark/plugin.js`)
-//! all runs inside a single synchronous `eval()` in CDRCA's real
+//! all runs inside a single synchronous `eval()` in Newbaru's real
 //! `Front-end/index.js` (`updateRenderer`). There's no point mid-script to
 //! pause execution, inject a `<script>` tag, and wait for it to load before
 //! continuing — by the time any generated code runs, the page's `<script>`
@@ -12,7 +12,7 @@
 //!
 //! This scanner is deliberately a plain text scan, not a real tokenize/parse
 //! pass — `@useLib <plugin>.<library>` is simple enough that a line-oriented
-//! scan is robust and doesn't need CDRCA's actual tokenizer wired in here.
+//! scan is robust and doesn't need Newbaru's actual tokenizer wired in here.
 //! It only decides which library `<script>` tags a project's runtime page
 //! copy needs; it never changes what the CLI stages for `plugin.js`/
 //! `quark-ui.js` themselves (see `quark_patch.rs`), which are always staged
@@ -30,10 +30,10 @@ pub struct LibRef {
     pub library_name: String,
 }
 
-/// Scans every `.cdrca` file under `project_root` (recursively, skipping
+/// Scans every `.rz` file under `project_root` (recursively, skipping
 /// `node_modules`) for `@useLib` directives. Best-effort: a malformed line
 /// is skipped rather than failing the whole scan, since this runs as a
-/// side step of `create`/`install`/`build`, not as validation — CDRCA's
+/// side step of `create`/`install`/`build`, not as validation — Newbaru's
 /// own transpiler is what actually enforces correct `@useLib` syntax (see
 /// `plugin.js`'s `parseUseLib`), with a real error, at build/run time.
 pub fn scan_project(project_root: &Path) -> Result<BTreeSet<LibRef>> {
@@ -53,7 +53,7 @@ fn scan_dir(dir: &Path, found: &mut BTreeSet<LibRef>) -> Result<()> {
                 continue;
             }
             scan_dir(&path, found)?;
-        } else if path.extension().and_then(|e| e.to_str()) == Some("cdrca") {
+        } else if path.extension().and_then(|e| e.to_str()) == Some("rz") {
             let contents = std::fs::read_to_string(&path)
                 .with_context(|| format!("reading {}", path.display()))?;
             scan_source(&contents, found);
@@ -216,13 +216,13 @@ mod tests {
     #[test]
     fn scan_project_finds_directives_across_multiple_files_and_skips_node_modules() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("main.cdrca"), "@useLib quark.components\n").unwrap();
+        std::fs::write(dir.path().join("main.rz"), "@useLib quark.components\n").unwrap();
         let sub = dir.path().join("scenes");
         std::fs::create_dir_all(&sub).unwrap();
-        std::fs::write(sub.join("other.cdrca"), "@useLib quark.templates\n").unwrap();
+        std::fs::write(sub.join("other.rz"), "@useLib quark.templates\n").unwrap();
         let nm = dir.path().join("node_modules");
         std::fs::create_dir_all(&nm).unwrap();
-        std::fs::write(nm.join("ignored.cdrca"), "@useLib quark.components\n").unwrap();
+        std::fs::write(nm.join("ignored.rz"), "@useLib quark.components\n").unwrap();
 
         let found = scan_project(dir.path()).unwrap();
         assert_eq!(found.len(), 2);

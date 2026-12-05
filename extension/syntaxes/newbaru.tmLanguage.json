@@ -1,0 +1,65 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Newbaru",
+  "scopeName": "source.rz",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#scene-blocks" },
+    { "include": "#plugin-blocks" },
+    { "include": "#directives" },
+    { "include": "#keywords" },
+    { "include": "#strings" },
+    { "include": "#numbers" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.double-slash.rz", "match": "//.*$" }
+      ]
+    },
+    "scene-blocks": {
+      "patterns": [
+        {
+          "name": "meta.scene-block.rz",
+          "match": "^\\s*!---.*---\\s*$",
+          "captures": { "0": { "name": "keyword.control.scene-marker.rz" } }
+        }
+      ]
+    },
+    "plugin-blocks": {
+      "patterns": [
+        {
+          "name": "meta.plugin-block.rz",
+          "match": "\\bplugin\\s+\\w+\\s+scope\\s+\\w+\\s+trusted\\s+(true|false)\\b",
+          "captures": { "0": { "name": "storage.modifier.plugin.rz" } }
+        }
+      ]
+    },
+    "directives": {
+      "patterns": [
+        {
+          "name": "keyword.control.directive.rz",
+          "match": "@(requires|syntaxPlugin)\\b"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.rz",
+          "match": "\\b(use|add|new|action|def|ACTION|as)\\b"
+        }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.rz",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [{ "name": "constant.character.escape.rz", "match": "\\\\." }]
+    },
+    "numbers": {
+      "name": "constant.numeric.rz",
+      "match": "\\b\\d+(\\.\\d+)?\\b"
+    }
+  }
+}

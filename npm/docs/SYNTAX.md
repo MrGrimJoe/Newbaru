@@ -1,7 +1,7 @@
-# CDRCA syntax reference
+# Newbaru syntax reference
 
-This is the complete, authoritative syntax reference for CDRCA. **Every example on this page is
-the syntax to write.** CDRCA has no existing users or projects, so there is no reason to ever write
+This is the complete, authoritative syntax reference for Newbaru. **Every example on this page is
+the syntax to write.** Newbaru has no existing users or projects, so there is no reason to ever write
 anything else — this is not "the new syntax", it is simply *the* syntax.
 
 > ⚠️ **One honest caveat, stated once, here, so it never needs repeating elsewhere.** The compiler
@@ -22,9 +22,9 @@ example elsewhere on this page.
 
 ```syntax
 // setup
-require quark, ember, cdrca-reactive-state, animations, campfire
+require quark, ember, newbaru-reactive-state, animations, campfire
 load quark.components
-import "story.cdrca"
+import "story.rz"
 
 // state and reactive-state
 state clicks = 0
@@ -39,7 +39,7 @@ prop GlowingOrb abstracts=SphereProp { return 1; }
 action spin stay=2000ms lerp=500ms { cube.modifyMesh("") }
 scene.background = #0b1020
 @page backdrop
-@hero backdrop "hero-bg.cdrca"
+@hero backdrop "hero-bg.rz"
 
 // elements
 @mainNav   navbar glass sticky full-width
@@ -90,16 +90,16 @@ quark.family = soft
 |---|---|
 | `require quark, ember` | Load plugins this file uses |
 | `load quark.components` | Stage a library's `<script>` tag |
-| `import "story.cdrca"` | Bring in another file's scenes |
+| `import "story.rz"` | Bring in another file's scenes |
 | `js { … }` | An escape hatch for raw JavaScript |
 
 **`import` paths are relative to the file that says `import`** (web-style, like a link):
 
-| Written in `src/pages/main.cdrca` | Finds |
+| Written in `src/pages/main.rz` | Finds |
 |---|---|
-| `import "sibling.cdrca"` or `"./sibling.cdrca"` | `src/pages/sibling.cdrca` |
-| `import "../shared/x.cdrca"` | `src/shared/x.cdrca` |
-| `import "/top.cdrca"` | `top.cdrca` (project root) |
+| `import "sibling.rz"` or `"./sibling.rz"` | `src/pages/sibling.rz` |
+| `import "../shared/x.rz"` | `src/shared/x.rz` |
+| `import "/top.rz"` | `top.rz` (project root) |
 
 Each hop of a chain resolves against *its own* file, so an imported file can import others. A path
 that climbs out of the project stops the build with the line and column.
@@ -161,7 +161,7 @@ source main = firebase({ apiKey: "…" })
 query users cache=60s depends=[searchText] = fetch("/api/users").then(r => r.json())
 ```
 
-- Needs the matching library staged: `load cdrca-reactive-state.store` / `.query`.
+- Needs the matching library staged: `load newbaru-reactive-state.store` / `.query`.
 - **Options go before `=`.**
 - **Durations** (`ttl=`, `cache=`) take a bare number of milliseconds or a suffixed duration —
   `500ms`, `60s`, `5m`, `2h`, `1d` — both producing identical output.
@@ -199,13 +199,13 @@ sequential steps.
 ```txt
 @page  backdrop                   // this file's own scene, behind the whole page
 @hero  backdrop                   // this file's own scene, behind <div id="hero">
-@page  backdrop "hero-bg.cdrca"   // hero-bg.cdrca's scene, behind the whole page
-@hero  backdrop "hero-bg.cdrca"   // …behind #hero
+@page  backdrop "hero-bg.rz"   // hero-bg.rz's scene, behind the whole page
+@hero  backdrop "hero-bg.rz"   // …behind #hero
 ```
 
-`@page` is reserved for the whole page. The file after `backdrop` is a `.cdrca` file inside your
+`@page` is reserved for the whole page. The file after `backdrop` is a `.rz` file inside your
 project, relative to the project root, compiled separately into its own program. Needs a project
-that owns its page (`cdrca create app`) — see `docs/guides/PROJECT-LAYOUT.md`.
+that owns its page (`nbaru create app`) — see `docs/guides/PROJECT-LAYOUT.md`.
 
 ## Motion: `fx` (ember)
 
@@ -262,18 +262,18 @@ Only `quark.family` exists today (`structured`, `soft`, `bold`).
 
 ## A complete example
 
-`src/main.cdrca`:
+`src/main.rz`:
 ```syntax
-require quark, ember, cdrca-reactive-state, animations
+require quark, ember, newbaru-reactive-state, animations
 load quark.components
 load ember.presets
-load cdrca-reactive-state.store
+load newbaru-reactive-state.store
 
 quark.family = structured
 store clicks persist=local = 0
 computed label = clicks == 1 ? "1 click" : clicks + " clicks"
 
-@page     backdrop "hero-bg.cdrca"
+@page     backdrop "hero-bg.rz"
 @mainNav  navbar glass sticky full-width
 @hero     card elevated rounded
 @startBtn button primary pill
@@ -282,7 +282,7 @@ computed label = clicks == 1 ? "1 click" : clicks + " clicks"
 @hero     fx slide-up smooth distance=40px duration=600ms
 ```
 
-`src/hero-bg.cdrca`:
+`src/hero-bg.rz`:
 ```syntax
 require animations
 object c1 = RotatingCube(#3b82f6, 1)

@@ -18,10 +18,10 @@
                                   │ HTTP (fixed API contract)
                                   ▼
 ┌──────────────┐        ┌──────────────────┐        ┌────────────────────┐
-│  GitHub       │◄───────│   cdrca CLI       │───────►│  Local package      │
+│  GitHub       │◄───────│   newbaru CLI       │───────►│  Local package      │
 │  (release     │download│   (cli/, Rust)    │        │  store + lockfile   │
 │  assets, npm  │        │                   │        │  %LOCALAPPDATA%\   │
-│  for the      │        │  search/info/     │        │  CDRCA\             │
+│  for the      │        │  search/info/     │        │  Newbaru\             │
 │  language     │        │  install/publish/ │        └────────────────────┘
 │  itself)      │        │  create/build/run │
 └──────────────┘        └─────────┬─────────┘
@@ -31,37 +31,41 @@
              ┌───────────┐ ┌───────────┐ ┌──────────────┐
              │  Tauri     │ │  node     │ │  VS Code      │
              │  build     │ │  (runs    │ │  extension    │
-             │  pipeline  │ │  CDRCA's  │ │  (extension/) │
+             │  pipeline  │ │  Newbaru's  │ │  (extension/) │
              │  (`build   │ │  server)  │ │  spawns the   │
              │  app`)     │ │           │ │  same CLI     │
              └───────────┘ └───────────┘ └──────────────┘
 ```
 
 Everything in this repo (`cli/`, `extension/`, `installer/`) is
-**tooling for CDRCA**, not CDRCA itself. The CDRCA language (the actual
-DSL, transpiler, and server) lives in Muhammad Ayyan's separate repo —
-this repo never modifies that upstream source; it only installs and
+**tooling for Newbaru**, plus the plugins that define most of the language's
+syntax. The one thing Newbaru takes from elsewhere is the compiler: the
+parser, transpiler and preview server of Muhammad Ayyan's original CDRCA
+(npm package `cdrca`, repo [ISLAH-org/CDRCA](https://github.com/ISLAH-org/CDRCA)).
+This repo never modifies that upstream source in place; it installs and
 patches a *local, per-project copy* of it (see
-[Port patching](#port-patching) below).
+[Port patching](#port-patching) below), falling back to its own bundled,
+fixed copy when the published package lacks the plugin-hook system the
+plugins need.
 
 ## The GitHub-backed install model
 
-The custom package manager (`cdrca search`/`info`/`install`/`update`/
+The custom package manager (`nbaru search`/`info`/`install`/`update`/
 `publish`) deliberately never shells out to or depends on npm anywhere in
 its resolve/download/cache pipeline. The flow:
 
-1. `cdrca install <name>[@version]` calls the registry API
+1. `nbaru install <name>[@version]` calls the registry API
    (`GET /api/packages/:name` or `/:name/:version`) to resolve which
    version to install and get a `githubReleaseAssetUrl`.
 2. The CLI downloads that asset **directly from GitHub** — not through
    npm, not through any package manager wrapper.
 3. The download is verified against a checksum the registry provided,
    then extracted into a local, content-addressed store under
-   `%LOCALAPPDATA%\CDRCA\store\<name>\<version>\`.
+   `%LOCALAPPDATA%\Newbaru\store\<name>\<version>\`.
 4. Installs are transactional: download → verify → extract to a temp
    directory → atomic rename into the store. A failed or interrupted
    install can never leave a half-installed package behind.
-5. The project's `cdrca-lock.json` records exactly what was resolved
+5. The project's `newbaru-lock.json` records exactly what was resolved
    (version, resolved URL, integrity hash, dependencies) for reproducible
    installs elsewhere.
 
@@ -69,30 +73,30 @@ Dependency version constraints (`^1.2.3`, `>=2.0.0`, exact pins) are
 resolved via the `semver` crate against the registry's reported version
 list — see `cli/src/resolve.rs`.
 
-**One exception to "never npm":** the CDRCA *language runtime itself* is
+**One exception to "never npm":** the Newbaru *language runtime itself* is
 a real npm package (it isn't distributed through the ecosystem registry
 the same way libraries/plugins/apps are, and it has no `bin` field). So
-`cdrca create app` and `cdrca install cdrca` do call `npm install`
+`nbaru create app` and `nbaru install newbaru` do call `npm install`
 specifically to pull the runtime into a project's own `node_modules` —
 this is intentionally separate from, and doesn't touch, the
 GitHub-backed pipeline above.
 
 ## Port patching
 
-**The problem:** CDRCA's real server
+**The problem:** Newbaru's real server
 (`Back-end/Servers/main/index.js`) hardcodes `const PORT = 3000;` with
 no configurability. Verified directly against the actual source. This
 means:
 
-- A `CDRCA_PORT` env var, if you tried to set one, is silently ignored.
-- Two CDRCA projects can never run at the same time — the second one
+- A `NEWBARU_PORT` env var, if you tried to set one, is silently ignored.
+- Two Newbaru projects can never run at the same time — the second one
   fails to bind `:3000`.
 
 **Why not just ask for an upstream fix:** deliberately not pursued —
 avoids needing Ayyan's involvement in this tooling project at all.
 
 **Why not a singleton shared server instead:** rejected — it would need
-an equivalent code change anyway (to make CDRCA multi-project-aware
+an equivalent code change anyway (to make Newbaru multi-project-aware
 internally), without the benefit of genuinely independent, simultaneous
 projects.
 
@@ -106,72 +110,72 @@ const PORT = 3000;
 ```
 becomes
 ```
-const PORT = process.env.CDRCA_PORT || 3000;
+const PORT = process.env.NEWBARU_PORT || 3000;
 ```
 
 This is:
 - **Local only** — it touches a project's own `node_modules`, never
-  Ayyan's GitHub repo, never a shared/global CDRCA install.
+  Ayyan's GitHub repo, never a shared/global Newbaru install.
 - **Idempotent** — if the line's already patched (checked by searching
-  for `process.env.CDRCA_PORT`), the patch step is skipped rather than
+  for `process.env.NEWBARU_PORT`), the patch step is skipped rather than
   double-patching or failing.
-- **Loud on failure, not silent** — if a future CDRCA version changes
+- **Loud on failure, not silent** — if a future Newbaru version changes
   that exact line (upstream refactor, or CDRCA adding its own port
   config), the patch can't find what it expects and prints an unmissable
   warning rather than pretending it worked. The project falls back to
-  CDRCA's hardcoded 3000, and `cdrca run`/`cdrca build app` both warn
+  Newbaru's hardcoded 3000, and `nbaru run`/`nbaru build app` both warn
   about this every time until it's fixed.
 
-**Where the port itself lives:** assigned once, at `cdrca create app` /
-`cdrca install cdrca` time (bind `:0`, read back the OS-assigned port,
-release it), and persisted in `.cdrca-state.json` at the project root —
-deliberately **not** part of `cdrca.json` (see
+**Where the port itself lives:** assigned once, at `nbaru create app` /
+`nbaru install newbaru` time (bind `:0`, read back the OS-assigned port,
+release it), and persisted in `.newbaru-state.json` at the project root —
+deliberately **not** part of `newbaru.json` (see
 [MANIFEST-SPEC.md](./MANIFEST-SPEC.md#whats-not-in-this-file), since
-that's a fixed cross-team contract). `.cdrca-state.json` is gitignored by
-default. `cdrca run` and `cdrca build app` both read this same stored
+that's a fixed cross-team contract). `.newbaru-state.json` is gitignored by
+default. `nbaru run` and `nbaru build app` both read this same stored
 port rather than renegotiating one on every invocation, which is what
 makes the patch meaningful in the first place — the port has to be
 *stable* for a project, not re-randomized each run.
 
-## Bundled CDRCA runtime fallback
+## Bundled Newbaru runtime fallback
 
-The published npm `cdrca` package is missing more than just Quark support
+The published npm `nbaru` package is missing more than just Quark support
 — it's missing the entire plugin-hook subsystem
 (`Back-end/Transpiler/plugin.js`, the `pluginAPI` wiring in `Parser.js`)
 that Quark and any future built-in plugin depend on, even though that
-subsystem exists on CDRCA's GitHub `main` branch under the same version
+subsystem exists on Newbaru's GitHub `main` branch under the same version
 number. Verified directly, not assumed: installing the real package and
 running an `@id ...` directive through its actual `transpile()` throws
 `Unexpected token`.
 
 A missing subsystem isn't something the line-level find-and-replace style
 of `patch.rs`/`quark_patch.rs` can restore — there's no existing line to
-rewrite. So `cli/src/cdrca_bundle.rs` bundles a complete, fixed copy of
-CDRCA directly into the CLI binary (`include_str!`, same pattern as
+rewrite. So `cli/src/newbaru_bundle.rs` bundles a complete, fixed copy of
+Newbaru directly into the CLI binary (`include_str!`, same pattern as
 Quark's own files) and `cli/src/commands/install.rs`'s
 `ensure_working_runtime()` installs it in place of the broken npm copy
 whenever `node_modules/cdrca/Back-end/Transpiler/plugin.js` is missing
 after `npm install cdrca` runs. This bundled copy also carries the fix
-for a second, deeper bug found by actually running CDRCA's real
+for a second, deeper bug found by actually running Newbaru's real
 transpiler end-to-end (not by reading source): `FullTranspiler.js` was
 silently dropping every `JS_BLOCK` statement — what every Quark directive
 compiles to — from final output, with no error. See
-`cli/src/cdrca_bundle.rs`'s own module docs for the full verification
+`cli/src/newbaru_bundle.rs`'s own module docs for the full verification
 trail, and for what's deliberately excluded (the ~100MB Monaco-based
-visual editor, since a CLI-driven `.cdrca` build/run doesn't need the
+visual editor, since a CLI-driven `.rz` build/run doesn't need the
 browser IDE).
 
-This runs automatically as part of `cdrca create app` and
-`cdrca install cdrca` — no separate command, no extra confirmation
+This runs automatically as part of `nbaru create app` and
+`nbaru install newbaru` — no separate command, no extra confirmation
 prompt, since it's fixing a broken dependency rather than installing new
 capability the user needs to approve.
 
 ## Quark UI directive patching
 
 Same category of local, per-project patch as port patching above, applied
-right after it in `cdrca create app` / `cdrca install cdrca` — but staging
+right after it in `nbaru create app` / `nbaru install newbaru` — but staging
 a *built-in* component layer (`quark`) into a project's `node_modules/cdrca`
-copy rather than rewriting an existing line. Quark lets `.cdrca` files apply
+copy rather than rewriting an existing line. Quark lets `.rz` files apply
 prebuilt UI components to real DOM elements with a one-line directive
 (`@mainNav navbar.glass`, `@sidebar sidebar.closable.edgy = value`) instead
 of hand-coding them. Full syntax, the target/component/variant/modifier
@@ -181,7 +185,7 @@ this section is just where it sits in the overall install flow and why.
 **Why built-in rather than an ecosystem plugin:** distributing it through
 the registry (like any other `type: "plugin"` package — see
 [PLUGIN-PERMISSIONS.md](./PLUGIN-PERMISSIONS.md)) would mean a
-`cdrca.json` dependency entry, an install-time `y/N` confirmation prompt,
+`newbaru.json` dependency entry, an install-time `y/N` confirmation prompt,
 and depending on the registry being reachable. None of that fits a
 component library meant to be available in every project by default —
 so `cli/src/quark_patch.rs` bundles Quark's files directly into the
@@ -191,15 +195,15 @@ per-project.
 
 **Two separate patch steps, not one:** `quark_patch::patch_quark()` handles
 the *server-side* piece — staging `plugin.js` (the only Quark file that
-actually runs in Node; CDRCA's own `Back-end/Transpiler/plugin.js`
+actually runs in Node; Newbaru's own `Back-end/Transpiler/plugin.js`
 `require()`s it directly) and merging the `"quark"` entry into
 `plugins.json`. `quark_patch::scan_and_patch_quark_frontend()` handles the
 *browser-side* piece — it's what actually loads `Quark`/`Quark.UI` into
-the page CDRCA's `Front-end/index.js` `eval()`s generated code into,
+the page Newbaru's `Front-end/index.js` `eval()`s generated code into,
 since staging files alone doesn't make a project's `node_modules/cdrca`
 copy actually reference them. This function first runs
 `cli/src/quark_libscan.rs`, a plain text scan across the project's
-`.cdrca` files for `@useLib <plugin>.<library>` directives, then writes a
+`.rz` files for `@useLib <plugin>.<library>` directives, then writes a
 managed, fully-replaced `<!-- QUARK:START -->...<!-- QUARK:END -->` block
 into `Front-end/index.html` containing a persistent `#quarkRoot` div plus
 only the `<script>` tags for libraries actually referenced (`quark-core.js`
@@ -207,32 +211,32 @@ and `quark-ui.js` are always included — they're Quark's required engine
 and compatibility shim, not optional). See
 [PLUGIN-LIBRARIES.md](./PLUGIN-LIBRARIES.md) for why library selection has
 to be resolved this way (statically, ahead of page load) rather than at
-runtime — the short version is that a `.cdrca` file's entire generated
+runtime — the short version is that a `.rz` file's entire generated
 output runs inside one synchronous `eval()`, with no natural pause point
 to inject a script tag mid-script.
 
 **Current important caveat, verified directly (not assumed):** installing
-the real npm `cdrca` package and running an `@id ...` directive through
+the real npm `nbaru` package and running an `@id ...` directive through
 its actual transpiler throws `Unexpected token at position 0: @`. The
 plugin-hook system Quark depends on
 (`Back-end/Transpiler/plugin.js`, `pluginAPI` wired into `Parser.js`)
-exists on CDRCA's GitHub `main` branch but is **not in the currently
+exists on Newbaru's GitHub `main` branch but is **not in the currently
 published npm package**, even though the version string matches. The
 patch stages Quark's files and `plugins.json` entry regardless (harmless
-— they just sit inert until a project's CDRCA copy catches up), but
+— they just sit inert until a project's Newbaru copy catches up), but
 reports `QuarkPatchOutcome::PluginSystemNotPresent` rather than a plain
-success, and `cdrca doctor` surfaces the same thing. See
+success, and `nbaru doctor` surfaces the same thing. See
 [QUARK.md](./QUARK.md) for the up-to-date status.
 
 ## Making ANY plugin actually work: four bugs beyond Quark itself
 
-Verifying Quark end-to-end (see above) surfaced bugs in CDRCA's plugin
+Verifying Quark end-to-end (see above) surfaced bugs in Newbaru's plugin
 system generally — not specific to Quark, and not specific to any one
 plugin. Building a second real plugin
-([`cdrca-reactive-state`](../plugins/cdrca-reactive-state), see
+([`newbaru-reactive-state`](../plugins/newbaru-reactive-state), see
 [REACTIVE-STATE.md](./REACTIVE-STATE.md)) as an independent check
 against the same source surfaced three more. Each was reproduced
-directly against this repo's actual CDRCA source (bundled copy and/or
+directly against this repo's actual Newbaru source (bundled copy and/or
 a project's separately-installed `node_modules/cdrca` copy) before
 being patched — full repro + fix for every one of these lives in
 REACTIVE-STATE.md's "Verified bugs" section, including one candidate
@@ -241,8 +245,8 @@ checked directly, called out rather than silently dropped.
 
 Same two-tier structure as the port patch and Quark patch above:
 
-1. This CLI's own bundled fallback copy of CDRCA
-   (`cli/src/templates/cdrca-runtime/...`) has three of these fixed
+1. This CLI's own bundled fallback copy of Newbaru
+   (`cli/src/templates/newbaru-runtime/...`) has three of these fixed
    directly at the source — `FullTranspiler.js` (JS_BLOCK dropped from
    output), `Parser.js` (token-joining corruption), and
    `Partial_transpiler.js` (missing JS_BLOCK semicolon). Since the
@@ -259,7 +263,7 @@ Same two-tier structure as the port patch and Quark patch above:
    idempotent and reports loudly (never a silent no-op) if the expected
    code shape isn't found. Run from `create.rs` and `install.rs`
    alongside the port/Quark patches.
-3. `cli/src/plugin_stage.rs` is a different kind of gap: `cdrca install
+3. `cli/src/plugin_stage.rs` is a different kind of gap: `nbaru install
    <plugin>` downloaded a package, verified its checksum, and recorded
    it in the lockfile — but never copied its entry file into
    `Plugins/<name>/plugin.js` or added a `plugins.json` entry, so an
@@ -276,12 +280,12 @@ template uses — was checked directly against this repo's actual
 (both sides agree on `module.exports = function (pluginAPI) {
 pluginAPI.register(...) }`). No Rust patch module exists for it because
 there's nothing to patch here; see REACTIVE-STATE.md for why, in case
-this gets re-investigated later against a different CDRCA checkout.
+this gets re-investigated later against a different Newbaru checkout.
 
 ## Community plugins & libraries: staging every package type, and generalizing beyond Quark
 
 Building on the plugin-staging fix above, a further pass (the
-`cdrca-plugin-library-plan.md` planning doc) closed the same
+`newbaru-plugin-library-plan.md` planning doc) closed the same
 "downloaded but never wired up" gap for the other two package types,
 and generalized `quark_patch.rs`'s frontend-patching step — previously
 Quark-only — to work for any plugin.
@@ -289,17 +293,17 @@ Quark-only — to work for any plugin.
 1. **`cli/src/package_stage.rs`** — `type: "package"` had the identical
    staging gap `plugin_stage.rs` fixed for plugins: downloaded,
    checksummed, locked, but never placed anywhere a consuming project's
-   own `.cdrca` source could reference. Stages the full source tree into
-   `cdrca_packages/<name>/`. **Explicitly flagged as only half-verified**
-   in that module's own doc comment: tracing CDRCA's real `add
+   own `.rz` source could reference. Stages the full source tree into
+   `newbaru_packages/<name>/`. **Explicitly flagged as only half-verified**
+   in that module's own doc comment: tracing Newbaru's real `add
    import`/VFS mechanism (`Back-end/Transpiler/index.js`'s
    `getVFScontent`, `Back-end/Servers/main/index.js`'s `handleAPI`) shows
-   the VFS a `.cdrca` file's imports resolve against is supplied
+   the VFS a `.rz` file's imports resolve against is supplied
    per-request by whatever calls `transpiler.transpile(...)` — a
-   browser-side editor POSTing to `/api/transpileCDRCA` in `cdrca run`'s
+   browser-side editor POSTing to `/api/transpileNewbaru` in `nbaru run`'s
    case — not built by any recursive disk scan anywhere in this bundled
    runtime. The files really do land on disk now (verified); whether
-   CDRCA's own import mechanism picks them up from there automatically is
+   Newbaru's own import mechanism picks them up from there automatically is
    NOT yet confirmed against a real transpile.
 2. **`cli/src/library_stage.rs`** — stages a `type: "library"` package
    (manifest.rs's new `PackageType::Library` + `ProvidesFor`, section
@@ -315,7 +319,7 @@ Quark-only — to work for any plugin.
    which runs Quark's own already-tested path unchanged AND, for every
    other plugin the (already-generic) `quark_libscan.rs` scanner finds,
    resolves each `@useLib <plugin>.<library>` by checking (a) that
-   plugin's own declared `libraries` map — read back from a `cdrca.json`
+   plugin's own declared `libraries` map — read back from a `newbaru.json`
    copy `plugin_stage.rs` now co-stages alongside `plugin.js` — then (b)
    `library_stage.rs`'s `libraries.json`. This is the piece that makes
    "publish a library extending someone else's plugin, with zero
@@ -325,7 +329,7 @@ Quark-only — to work for any plugin.
    script" (`quark-core.js`/`quark-ui.js`'s equivalent) — documented as a
    real, deliberate limitation rather than solved: a plugin needing one
    asks users to `@useLib` a bundle it names for that purpose.
-4. **`cli/src/commands/create.rs::run_plugin`** (`cdrca create plugin
+4. **`cli/src/commands/create.rs::run_plugin`** (`nbaru create plugin
    <name> [--library <name>]`) scaffolds a new plugin package with the
    register-call shape already correct — the exact shape that was once a
    real, verified bug (REACTIVE-STATE.md's bug #3) — plus every verified
@@ -339,16 +343,16 @@ Quark-only — to work for any plugin.
 
 Separate from the port issue: `Servers.main.init()` still has no clean
 "boot and signal ready" event — no health endpoint, no ready log line
-that's been confirmed. `cdrca build app`'s generated Tauri config and the
+that's been confirmed. `nbaru build app`'s generated Tauri config and the
 VS Code extension's run button both currently work around this by
 **polling** the (now-known, patched) port until it accepts a connection,
-rather than waiting for an actual readiness signal from CDRCA itself.
+rather than waiting for an actual readiness signal from Newbaru itself.
 This is a known, flagged limitation — not something silently assumed
 away.
 
 ## Authentication
 
-`cdrca login` opens a browser to the registry's GitHub OAuth entry point
+`nbaru login` opens a browser to the registry's GitHub OAuth entry point
 with a `redirect_port` and a randomly generated `state` value, and spins
 up a local callback listener on that port. The callback is rejected
 outright if the returned `state` doesn't match exactly — this exists
@@ -366,9 +370,9 @@ yet verified against what the registry team actually implemented.
 
 The extension (`extension/`) is not published to the VS Code
 Marketplace — it's built into a `.vsix` at CI time
-(`.github/workflows/release.yml`, via `vsce package`; the extension carries the CDRCA logo as its icon, `extension/icons/cdrca-logo.png`) and offered as an
+(`.github/workflows/release.yml`, via `vsce package`; the extension carries the Newbaru logo as its icon, `extension/icons/newbaru-logo.png`) and offered as an
 optional, selectable component in the Inno Setup installer
-(`installer/cdrca-installer.iss`).
+(`installer/newbaru-installer.iss`).
 
 - VS Code's presence is detected by checking its real uninstall registry
   key (`...\Uninstall\Microsoft Visual Studio Code`) across all four
@@ -383,7 +387,7 @@ optional, selectable component in the Inno Setup installer
 - If selected but VS Code genuinely isn't found at actual install time,
   the installer doesn't fail — it shows a message with the exact manual
   install command and the `.vsix`'s permanent on-disk location
-  (`{app}\extension\cdrca-extension.vsix`).
+  (`{app}\extension\newbaru-extension.vsix`).
 
 See `extension/README.md` for what the extension itself does once
 installed.
@@ -394,12 +398,12 @@ same `.vsix`. The tarball's `installer/linux/install.sh` offers to run
 on `PATH` rather than a registry key — see the comments at the top of
 that script for the other simplifications versus the Inno Setup
 installer (no bundled Rust toolchain install). The `.deb`/`.rpm` packages
-can't prompt, so they install the `.vsix` to `/usr/share/cdrca/` and print
+can't prompt, so they install the `.vsix` to `/usr/share/newbaru/` and print
 the command to install it.
 
-Every Linux package also installs the CDRCA logo the freedesktop way: a
-launcher icon and "CDRCA" menu entry, and an icon for `.cdrca` files (MIME
-type `text/x-cdrca`) — the Linux counterpart of the Windows installer's
+Every Linux package also installs the Newbaru logo the freedesktop way: a
+launcher icon and "Newbaru" menu entry, and an icon for `.rz` files (MIME
+type `text/x-newbaru`) — the Linux counterpart of the Windows installer's
 shortcut icon and file association. The `.deb`/`.rpm` put these under
 `/usr/share`; the tarball's `install.sh` puts them under `~/.local/share`.
 Like the Windows association, this only sets icons; it registers no
@@ -414,7 +418,7 @@ Linux, not a hardcoded `%LOCALAPPDATA%`), auth token storage falls back
 to a plaintext file outside `#[cfg(windows)]` (`auth.rs`), and `npm.rs`
 /`login.rs` already branch on `cfg!(windows)` where genuinely needed
 (picking `npm.cmd` vs `npm`, falling back to `xdg-open`). The one
-deliberately Windows-only piece is `cdrca build app` (Tauri → a
+deliberately Windows-only piece is `nbaru build app` (Tauri → a
 distributable `.exe`) — a real product-scope decision, not an
 oversight, and out of scope for testing the language/plugin features
 themselves. See [Platform support](../README.md#platform-support) in
@@ -428,8 +432,8 @@ tag push (and, without publishing, on any pull request that touches
 `cargo build --release --locked` on **Ubuntu 22.04**, then packages the
 same binary four ways: a `.deb` and an `.rpm` (built by
 [nfpm](https://nfpm.goreleaser.com) from `installer/linux/nfpm.yaml`),
-`cdrca-installer-linux.tar.gz` (with `installer/linux/install.sh`), and
-the bare `cdrca-linux-x64` binary that the npm wrapper (`npm/`)
+`newbaru-installer-linux.tar.gz` (with `installer/linux/install.sh`), and
+the bare `nbaru-linux-x64` binary that the npm wrapper (`npm/`)
 downloads on a Linux `postinstall`, plus `SHA256SUMS`. Before anything is
 published, each package is installed, run and removed in a clean
 container (Ubuntu 22.04 and 24.04, Debian 12, Fedora), and a second set of
@@ -449,9 +453,9 @@ older glibc (or a static `musl` build), then changing the versions in
 `auth.rs`'s plaintext-file fallback for token storage isn't only a
 CI/sandbox accommodation — it's what the Linux release binary itself
 uses too, since the `#[cfg(windows)]` split is by OS, not by
-environment. A real Linux desktop user's `cdrca login` token lands in a
+environment. A real Linux desktop user's `nbaru login` token lands in a
 plain file under their XDG config dir, not a system keyring/Secret
-Service entry. `cdrca login`/`cdrca publish` are the only commands that
+Service entry. `nbaru login`/`nbaru publish` are the only commands that
 ever read it; everything else (`create`, `install` from an existing
 lockfile, `run`, `doctor`) needs no token at all. Moving this to a real
 Secret Service integration on Linux is a reasonable future improvement,

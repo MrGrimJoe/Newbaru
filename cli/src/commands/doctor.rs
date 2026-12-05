@@ -1,4 +1,4 @@
-//! `cdrca doctor` — a read-only diagnostic sweep of the local environment.
+//! `nbaru doctor` — a read-only diagnostic sweep of the local environment.
 //! Every check is independent and best-effort: one failing check must never
 //! stop the rest from running, since the whole point is to show the user
 //! everything that's wrong (or not) in one pass. Nothing here mutates state.
@@ -56,16 +56,16 @@ fn probe(program: &str, args: &[&str]) -> Option<String> {
 }
 
 pub async fn run(cwd: &Path) -> anyhow::Result<()> {
-    println!("cdrca doctor — checking your CDRCA environment\n");
+    println!("nbaru doctor — checking your Newbaru environment\n");
     let mut warnings_or_failures = 0usize;
 
-    // --- cdrca itself -------------------------------------------------
+    // --- nbaru itself -------------------------------------------------
     report(
         Status::Info,
-        format!("cdrca CLI version {}", env!("CARGO_PKG_VERSION")),
+        format!("nbaru CLI version {}", env!("CARGO_PKG_VERSION")),
     );
 
-    // --- Rust toolchain (needed for `cdrca build app`) -----------------
+    // --- Rust toolchain (needed for `nbaru build app`) -----------------
     match probe("rustc", &["--version"]) {
         Some(v) => {
             report(Status::Ok, format!("Rust toolchain found: {v}"));
@@ -73,9 +73,9 @@ pub async fn run(cwd: &Path) -> anyhow::Result<()> {
         None => {
             warnings_or_failures += report(
                 Status::Fail,
-                "rustc not found on PATH — `cdrca build app` will not work. \
-                 The CDRCA installer sets this up silently; if you installed \
-                 some other way, reinstall via cdrca-installer.exe or install \
+                "rustc not found on PATH — `nbaru build app` will not work. \
+                 The Newbaru installer sets this up silently; if you installed \
+                 some other way, reinstall via newbaru-installer.exe or install \
                  Rust manually.",
             ) as usize;
         }
@@ -89,7 +89,7 @@ pub async fn run(cwd: &Path) -> anyhow::Result<()> {
         }
     }
 
-    // --- Tauri CLI (needed specifically for `cdrca build app`) ---------
+    // --- Tauri CLI (needed specifically for `nbaru build app`) ---------
     match probe("cargo", &["tauri", "--version"]) {
         Some(v) => {
             report(Status::Ok, format!("Tauri CLI found: {v}"));
@@ -97,7 +97,7 @@ pub async fn run(cwd: &Path) -> anyhow::Result<()> {
         None => {
             warnings_or_failures += report(
                 Status::Warn,
-                "`cargo tauri` not available — `cdrca build app` will fail until \
+                "`cargo tauri` not available — `nbaru build app` will fail until \
                  this is installed. It's normally bundled by the Windows installer's \
                  Rust toolchain step.",
             ) as usize;
@@ -112,8 +112,8 @@ pub async fn run(cwd: &Path) -> anyhow::Result<()> {
         Ok(None) => {
             warnings_or_failures += report(
                 Status::Warn,
-                "Not logged in — `cdrca publish` and anything requiring auth \
-                 will fail. Run `cdrca login`.",
+                "Not logged in — `nbaru publish` and anything requiring auth \
+                 will fail. Run `nbaru login`.",
             ) as usize;
         }
         Err(e) => {
@@ -190,20 +190,20 @@ pub async fn run(cwd: &Path) -> anyhow::Result<()> {
             report(Status::Ok, format!("VS Code found on PATH (version {v})."));
             match vscode_extension_installed() {
                 Some(true) => {
-                    report(Status::Ok, "CDRCA VS Code extension appears to be installed.");
+                    report(Status::Ok, "Newbaru VS Code extension appears to be installed.");
                 }
                 Some(false) => {
                     warnings_or_failures += report(
                         Status::Warn,
-                        "VS Code is installed but the CDRCA extension wasn't found. \
-                         Reinstall via cdrca-installer.exe, or package it yourself \
+                        "VS Code is installed but the Newbaru extension wasn't found. \
+                         Reinstall via newbaru-installer.exe, or package it yourself \
                          from extension/ (see extension/README.md).",
                     ) as usize;
                 }
                 None => {
                     report(
                         Status::Info,
-                        "Couldn't determine whether the CDRCA extension is installed \
+                        "Couldn't determine whether the Newbaru extension is installed \
                          (could not locate the VS Code extensions folder).",
                     );
                 }
@@ -219,9 +219,9 @@ pub async fn run(cwd: &Path) -> anyhow::Result<()> {
     }
 
     // --- current project, if any ------------------------------------------
-    let manifest_path = cwd.join("cdrca.json");
+    let manifest_path = cwd.join("newbaru.json");
     if manifest_path.is_file() {
-        println!("\nCurrent directory looks like a CDRCA project:");
+        println!("\nCurrent directory looks like a Newbaru project:");
         match crate::project_state::ProjectState::load_or_default(cwd) {
             Ok(state) => match state.port {
                 Some(port) => {
@@ -231,7 +231,7 @@ pub async fn run(cwd: &Path) -> anyhow::Result<()> {
                             Status::Warn,
                             format!(
                                 "Port patch was not successfully applied for this project — \
-                                 the local CDRCA copy may ignore CDRCA_PORT and fall back to \
+                                 the local Newbaru copy may ignore NEWBARU_PORT and fall back to \
                                  its hardcoded default (3000) instead of {port}."
                             ),
                         ) as usize;
@@ -241,25 +241,25 @@ pub async fn run(cwd: &Path) -> anyhow::Result<()> {
                     } else {
                         warnings_or_failures += report(
                             Status::Warn,
-                            "Quark is not active for this project — either `cdrca install cdrca` \
-                             hasn't run, or this project's local CDRCA copy predates the \
+                            "Quark is not active for this project — either `nbaru install newbaru` \
+                             hasn't run, or this project's local Newbaru copy predates the \
                              plugin-hook system Quark depends on. `@id component.variant` \
                              directives will throw \"Unexpected token\" until this is resolved. \
-                             Run `cdrca install cdrca` to re-check.",
+                             Run `nbaru install newbaru` to re-check.",
                         ) as usize;
                     }
                 }
                 None => {
                     report(
                         Status::Info,
-                        "No port assigned yet — run `cdrca install cdrca` or `cdrca create app`.",
+                        "No port assigned yet — run `nbaru install newbaru` or `nbaru create app`.",
                     );
                 }
             },
             Err(e) => {
                 warnings_or_failures += report(
                     Status::Fail,
-                    format!("Could not read project state (.cdrca-state.json): {e}"),
+                    format!("Could not read project state (.newbaru-state.json): {e}"),
                 ) as usize;
             }
         }
@@ -299,7 +299,7 @@ fn find_stray_tmp_dirs(store: &crate::store::Store) -> Option<usize> {
     }
 }
 
-/// Best-effort check for the CDRCA extension under the user's VS Code
+/// Best-effort check for the Newbaru extension under the user's VS Code
 /// extensions folder (~/.vscode/extensions on all platforms, including
 /// Windows). Returns None if we can't even locate the folder.
 fn vscode_extension_installed() -> Option<bool> {
@@ -312,7 +312,7 @@ fn vscode_extension_installed() -> Option<bool> {
         entry
             .file_name()
             .to_string_lossy()
-            .starts_with("islah.cdrca-vscode")
+            .starts_with("mrmib.newbaru-vscode")
     });
     Some(found)
 }

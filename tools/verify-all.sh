@@ -6,13 +6,13 @@
 #   * Rust toolchain           (cargo)
 #   * Node 18+
 #   * `npm install` in:  cli
-#                          (provides cli/node_modules/acorn — the `cdrca compile` Rust tests
+#                          (provides cli/node_modules/acorn — the `nbaru compile` Rust tests
 #                          symlink it into their fake project and fail with
 #                          "Cannot find module 'acorn'" without it)
-#                        cli/src/templates/cdrca-runtime
-#                        cli/src/templates/cdrca-runtime/Back-end/Transpiler/Plugins/grammar
+#                        cli/src/templates/newbaru-runtime
+#                        cli/src/templates/newbaru-runtime/Back-end/Transpiler/Plugins/grammar
 #                          (the plugin packager needs `acorn`; its tests fail without it)
-#                        plugins/cdrca-reactive-state
+#                        plugins/newbaru-reactive-state
 #                        plugins/ember
 #                        plugins/campfire
 #   * jsdom reachable by every folder above AND by tools/generate-vocabulary.js.
@@ -25,7 +25,7 @@
 #     component registry), so this script installs it there itself if needed.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-RT="$ROOT/cli/src/templates/cdrca-runtime"
+RT="$ROOT/cli/src/templates/newbaru-runtime"
 PLUG="$RT/Back-end/Transpiler/Plugins"
 FE="$RT/Front-end/Transpiler-Plugins"
 if [ ! -d "$ROOT/node_modules/jsdom" ]; then
@@ -52,7 +52,7 @@ step "runtime: background end to end"          node "$RT/tests/background.e2e.te
 step "project server (page ownership)"         node "$RT/tests/project-server.test.js"
 step "ember plugin tests"                      bash -c "cd '$ROOT/plugins/ember' && npm test"
 step "campfire plugin tests"                   bash -c "cd '$ROOT/plugins/campfire' && npm test"
-step "reactive-state suite"                    bash -c "cd '$ROOT/plugins/cdrca-reactive-state' && CDRCA_RUNTIME_PATH='$RT' node tests/run.js"
+step "reactive-state suite"                    bash -c "cd '$ROOT/plugins/newbaru-reactive-state' && NEWBARU_RUNTIME_PATH='$RT' node tests/run.js"
 step "legacy corpus: old files unchanged"      node tools/corpus-diff.js
 step "v2 guide examples compile"               node tools/docs-v2-check.js
 step "REACTIVE-STATE.md examples actually run" node tools/docs-reactive-state-check.js

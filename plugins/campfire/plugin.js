@@ -1,11 +1,11 @@
-// campfire — a branching-dialogue/narrative plugin for CDRCA
+// campfire — a branching-dialogue/narrative plugin for Newbaru
 //
 // Registers on the ("syntax", "customRule") hook — the same extension
-// point Quark's "@directive" plugin and cdrca-reactive-state's
+// point Quark's "@directive" plugin and newbaru-reactive-state's
 // "state/computed/watch/@bind" plugin both use (see
-// docs/PLUGIN-DEVELOPMENT.md in the cdrca-ready-for-the-real-world repo
+// docs/PLUGIN-DEVELOPMENT.md in the newbaru repo
 // this plugin was scaffolded from, and quark/plugin.js +
-// cdrca-reactive-state/plugin.js there for the reference implementations
+// newbaru-reactive-state/plugin.js there for the reference implementations
 // this file's conventions are deliberately copied from).
 //
 // Recognizes three statement forms:
@@ -18,15 +18,15 @@
 //     ...
 //   end choice
 //
-// Every recognized form rewrites into a JS_BLOCK node — CDRCA's own "raw
-// embedded JS" AST node — the same strategy Quark and cdrca-reactive-state
-// both use, so no changes to CDRCA's code generator are needed. The
+// Every recognized form rewrites into a JS_BLOCK node — Newbaru's own "raw
+// embedded JS" AST node — the same strategy Quark and newbaru-reactive-state
+// both use, so no changes to Newbaru's code generator are needed. The
 // generated code calls into a small browser-side runtime (campfire-core.js,
-// the always-load-first library bundle — see cdrca.json's `libraries` map
+// the always-load-first library bundle — see newbaru.json's `libraries` map
 // and this plugin's README) that owns the actual dialogue queue, speaker
 // registry, and choice-signal dispatch. This file only turns DSL tokens
 // into that runtime's calls; it never touches fs/child_process, so it
-// declares `permissions: []` in cdrca.json.
+// declares `permissions: []` in newbaru.json.
 //
 // Coexistence with `animations` and other plugins: `def` is shared with
 // the built-in `animations` plugin's own `def ACTION`/`def PROP` — this
@@ -37,14 +37,14 @@
 // it. `say`/`choice`/`end` are otherwise-unclaimed keywords in every
 // plugin shipped alongside this one at the time of writing, so no
 // higher-priority coexistence dance is needed the way
-// cdrca-reactive-state needed for its generic "@id identifier" clash with
+// newbaru-reactive-state needed for its generic "@id identifier" clash with
 // Quark — this plugin still follows the same "bail if a higher-priority
 // plugin already produced a node" guard as its first line, for free
 // forward-compatibility with a plugin published later that claims one of
 // these words first.
 //
 // Tokenizer workaround (same documented, verified bug Quark and
-// cdrca-reactive-state both work around): a single-character identifier
+// newbaru-reactive-state both work around): a single-character identifier
 // or single-digit number immediately followed by another token can have
 // its `.type` silently overwritten with the *following* token's type.
 // `.value` is never corrupted — this file classifies every token by the
@@ -93,7 +93,7 @@ function skipNewlines(tokens, pos) {
 // Concatenates every token's literal text with no added whitespace, up to
 // (but not including) the terminating newline/end-of-input. Used for
 // color expressions for the exact reason Quark's plugin.js uses it for
-// `= <value>`: CDRCA's real tokenizer can split what looks like one
+// `= <value>`: Newbaru's real tokenizer can split what looks like one
 // literal into several tokens (a verified behavior for `#RRGGBB`-style
 // CSS hex; campfire standardizes on animations' own `0xRRGGBB` numeric
 // convention instead — see BGcolor in the animations plugin — but this

@@ -1,11 +1,11 @@
-//! cdrca-lock.json — records exact resolved versions for reproducible installs.
+//! newbaru-lock.json — records exact resolved versions for reproducible installs.
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::Path;
 
-pub const LOCKFILE_NAME: &str = "cdrca-lock.json";
+pub const LOCKFILE_NAME: &str = "newbaru-lock.json";
 const LOCKFILE_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

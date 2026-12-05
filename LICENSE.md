@@ -1,10 +1,11 @@
 # License
 
-This repo (CDRCA tooling — the CLI, installer, and VS Code extension) is
+This repo (Newbaru tooling — the CLI, installer, and VS Code extension) is
 licensed under the **MrMIB License v1.0**, reproduced in full below. This
-covers the tooling only, not the CDRCA language itself: that's Muhammad
-Ayyan's upstream project at [ISLAH-org/CDRCA](https://github.com/ISLAH-org/CDRCA)
-and is licensed on his own terms there, separately from this repo. See
+covers the tooling only, not the original CDRCA compiler that Newbaru
+builds on: that's Muhammad Ayyan's project at
+[ISLAH-org/CDRCA](https://github.com/ISLAH-org/CDRCA) and is licensed on his
+own terms there, separately from this repo. See
 [docs/LICENSING.md](./docs/LICENSING.md) for that distinction and a note
 on IOSLF, a broader license framework separately published by CDRCA's
 creator.

@@ -1,4 +1,4 @@
-//! The cdrca.json manifest — a fixed contract shared with the registry website.
+//! The newbaru.json manifest — a fixed contract shared with the registry website.
 //! DO NOT add/rename/remove fields here without confirming against the registry API spec.
 
 use anyhow::{bail, Context, Result};
@@ -22,7 +22,7 @@ pub enum PackageType {
 }
 
 /// Which plugin + library-bundle-name slot a `type: "library"` package
-/// fills — the counterpart to a `.cdrca` file's `@useLib <plugin>.<library>`
+/// fills — the counterpart to a `.rz` file's `@useLib <plugin>.<library>`
 /// directive. Required (both fields non-empty) when `type` is `"library"`;
 /// meaningless and ignored otherwise.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,7 +31,7 @@ pub struct ProvidesFor {
     pub library: String,
 }
 
-/// Real permission values from CDRCA's plugin system.
+/// Real permission values from Newbaru's plugin system.
 /// `Trusted`/`TrustedSys` grant real/unsandboxed fs + child_process access.
 /// Everything else is permission-gated and sandboxed (throws on unauthorized calls).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,7 +67,7 @@ impl Permission {
 }
 
 /// A single (hookType, hookProcess) pair a plugin is allowed to register for.
-/// CDRCA's runtime PERMANENTLY seizes (disables) a plugin that registers
+/// Newbaru's runtime PERMANENTLY seizes (disables) a plugin that registers
 /// outside its declared `uses` — this allowlist is security-relevant.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HookUse {
@@ -96,7 +96,7 @@ pub struct Manifest {
     /// Optional, only meaningful on a `type: "plugin"` manifest: bundles
     /// the plugin ships itself, mapped `<libraryName> -> <path relative to
     /// this manifest>` (mirrors what `quark_library_file()` currently
-    /// hardcodes for Quark). A `.cdrca` file's `@useLib <thisPlugin>.<name>`
+    /// hardcodes for Quark). A `.rz` file's `@useLib <thisPlugin>.<name>`
     /// resolves against this map FIRST — see `plugin_frontend_patch.rs` —
     /// before falling back to checking installed `type: "library"`
     /// packages whose `providesFor` targets this plugin.
@@ -153,10 +153,10 @@ impl Manifest {
             bail!("manifest field 'entry' is empty");
         }
         if self.license != "IOSL" {
-            // Not a hard failure — CDRCA-ecosystem packages could theoretically use
+            // Not a hard failure — Newbaru-ecosystem packages could theoretically use
             // another license — but flag it since IOSL is the expected default.
             eprintln!(
-                "warning: manifest license is '{}', expected 'IOSL' for CDRCA-ecosystem packages",
+                "warning: manifest license is '{}', expected 'IOSL' for Newbaru-ecosystem packages",
                 self.license
             );
         }
@@ -231,7 +231,7 @@ mod tests {
             version: "1.0.0".to_string(),
             description: "test".to_string(),
             package_type,
-            entry: "index.cdrca".to_string(),
+            entry: "index.rz".to_string(),
             icon: "icon.png".to_string(),
             author: "tester".to_string(),
             license: "IOSL".to_string(),
@@ -297,7 +297,7 @@ mod tests {
     #[test]
     fn builtin_plugin_allowlist_recognizes_animations() {
         // animations ships bundled the same way quark does (see
-        // cdrca-runtime's plugins.json) — a third-party `type: "library"`
+        // newbaru-runtime's plugins.json) — a third-party `type: "library"`
         // package targeting it via providesFor should get the same
         // "recognized built-in" treatment quark gets, not the "can't
         // confirm this is real" note meant for unknown plugin names.

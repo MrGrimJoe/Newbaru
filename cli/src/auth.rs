@@ -5,7 +5,7 @@
 
 use anyhow::{Context, Result};
 
-const SERVICE: &str = "cdrca-cli";
+const SERVICE: &str = "newbaru-cli";
 const USER: &str = "default";
 
 #[cfg(windows)]
@@ -40,7 +40,7 @@ pub fn clear_token() -> Result<()> {
 // a compromise: `keyring`'s Linux backend needs a Secret Service/D-Bus
 // session, which a headless container (a Claude Code sandbox, most CI
 // runners) doesn't have — that would fail outright, not degrade
-// gracefully. `cdrca publish`/`cdrca login` are the only commands that
+// gracefully. `nbaru publish`/`nbaru login` are the only commands that
 // ever read this; every other command (`create`, `install` from a
 // pre-existing lockfile, `run`, `build app`, `doctor`) needs no token at
 // all, so this only matters for the narrow slice of testing that
@@ -49,7 +49,7 @@ pub fn clear_token() -> Result<()> {
 
 #[cfg(not(windows))]
 fn token_path() -> Result<std::path::PathBuf> {
-    let dirs = directories::ProjectDirs::from("", "", "CDRCA")
+    let dirs = directories::ProjectDirs::from("", "", "Newbaru")
         .context("could not determine config dir")?;
     std::fs::create_dir_all(dirs.config_dir())?;
     Ok(dirs.config_dir().join("token.dev-fallback"))

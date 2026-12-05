@@ -1,8 +1,8 @@
-//! Installs `project-server.js`, the server `cdrca run` starts for a project
-//! that owns its page (see `project_layout.rs`), next to the project's CDRCA
+//! Installs `project-server.js`, the server `nbaru run` starts for a project
+//! that owns its page (see `project_layout.rs`), next to the project's Newbaru
 //! runtime.
 //!
-//! It is written on every `cdrca run` rather than once at install time, so a
+//! It is written on every `nbaru run` rather than once at install time, so a
 //! newer CLI always brings its own matching server, and it works whichever
 //! way the runtime got there (the bundled copy or the published package).
 
@@ -10,7 +10,7 @@ use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 
 /// The server's source, embedded at compile time.
-pub const PROJECT_SERVER_JS: &str = include_str!("templates/cdrca-runtime/project-server.js");
+pub const PROJECT_SERVER_JS: &str = include_str!("templates/newbaru-runtime/project-server.js");
 
 /// Where it is installed, relative to the project root.
 pub const INSTALL_PATH: &str = "node_modules/cdrca/project-server.js";
@@ -24,7 +24,7 @@ pub fn install(project_root: &Path) -> Result<PathBuf> {
     let compiler = runtime.join("Back-end/Transpiler/index.js");
     if !compiler.is_file() {
         bail!(
-            "CDRCA runtime not found at {} — run 'cdrca create app' or 'cdrca install cdrca' first",
+            "Newbaru runtime not found at {} — run 'nbaru create app' or 'nbaru install newbaru' first",
             runtime.display()
         );
     }
@@ -52,8 +52,8 @@ mod tests {
     #[test]
     fn the_embedded_server_is_the_real_one() {
         assert!(PROJECT_SERVER_JS.contains("function createServer"));
-        assert!(PROJECT_SERVER_JS.contains("CDRCA_PROJECT"));
-        assert!(PROJECT_SERVER_JS.contains("CDRCA_PORT"));
+        assert!(PROJECT_SERVER_JS.contains("NEWBARU_PROJECT"));
+        assert!(PROJECT_SERVER_JS.contains("NEWBARU_PORT"));
     }
 
     #[test]
@@ -83,8 +83,8 @@ mod tests {
     fn without_a_runtime_it_says_what_to_run() {
         let dir = tempfile::tempdir().unwrap();
         let err = install(dir.path()).unwrap_err().to_string();
-        assert!(err.contains("CDRCA runtime not found"), "{err}");
-        assert!(err.contains("cdrca install cdrca"), "{err}");
+        assert!(err.contains("Newbaru runtime not found"), "{err}");
+        assert!(err.contains("nbaru install newbaru"), "{err}");
         assert!(!dir.path().join(INSTALL_PATH).exists(), "must not create a stray file");
     }
 }

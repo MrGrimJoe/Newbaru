@@ -1,17 +1,17 @@
-name: Build CDRCA Installers
+name: Build Newbaru Installers
 
-# The WINDOWS installer. Linux (deb/rpm/tar.gz/cdrca-linux-x64) is built by
+# The WINDOWS installer. Linux (deb/rpm/tar.gz/nbaru-linux-x64) is built by
 # linux-installer.yml (Ubuntu 22.04, glibc 2.35 floor).
 #
 # On a tag push, installers.yml calls both, collects every installer into one
-# "cdrca-installers-all" artifact and attaches them all to the release. This
-# file only BUILDS: run on its own it leaves the "cdrca-installer-windows"
+# "newbaru-installers-all" artifact and attaches them all to the release. This
+# file only BUILDS: run on its own it leaves the "newbaru-installer-windows"
 # artifact, which holds
-#   - cdrca-installer.exe   the interactive Inno Setup installer. It carries the
-#                           CDRCA logo twice over: as the installer's own icon
+#   - newbaru-installer.exe   the interactive Inno Setup installer. It carries the
+#                           Newbaru logo twice over: as the installer's own icon
 #                           and wizard banner, and installed under {app}\assets
-#                           (Start Menu shortcut icon, .cdrca file-type icon).
-#   - cdrca-win32-x64.exe   the bare binary the npm wrapper downloads on postinstall.
+#                           (Start Menu shortcut icon, .rz file-type icon).
+#   - nbaru-win32-x64.exe   the bare binary the npm wrapper downloads on postinstall.
 #
 # The VS Code extension is not published to the Marketplace by this repo, so
 # each installer bundling its .vsix IS the extension's only distribution path.
@@ -49,7 +49,7 @@ jobs:
       - name: Install Rust toolchain (for building the CLI itself)
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Build cdrca.exe (release)
+      - name: Build nbaru.exe (release)
         id: build_cli
         working-directory: cli
         continue-on-error: true
@@ -85,7 +85,7 @@ jobs:
         working-directory: extension
         run: |
           npm install
-          npx @vscode/vsce package --out cdrca-extension.vsix
+          npx @vscode/vsce package --out newbaru-extension.vsix
         shell: pwsh
 
       - name: Download rustup-init.exe (bundled INTO the installer for end users)
@@ -96,13 +96,13 @@ jobs:
       - name: Stage installer assets
         run: |
           New-Item -ItemType Directory -Force -Path installer/staged
-          Copy-Item cli/target/release/cdrca.exe installer/staged/cdrca.exe
+          Copy-Item cli/target/release/nbaru.exe installer/staged/nbaru.exe
           Copy-Item installer/rustup-init.exe installer/staged/rustup-init.exe
-          Copy-Item cli/src/templates/assets/cdrca-logo.png installer/staged/cdrca-logo.png
-          Copy-Item installer/assets/cdrca.ico installer/staged/cdrca.ico
+          Copy-Item cli/src/templates/assets/newbaru-logo.png installer/staged/newbaru-logo.png
+          Copy-Item installer/assets/newbaru.ico installer/staged/newbaru.ico
           Copy-Item installer/assets/wizard-image.png installer/staged/wizard-image.png
           Copy-Item installer/assets/wizard-small-image.png installer/staged/wizard-small-image.png
-          Copy-Item extension/cdrca-extension.vsix installer/staged/cdrca-extension.vsix
+          Copy-Item extension/newbaru-extension.vsix installer/staged/newbaru-extension.vsix
         shell: pwsh
 
       - name: Install Inno Setup
@@ -113,7 +113,7 @@ jobs:
         id: compile_installer
         continue-on-error: true
         run: |
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=${{ steps.version.outputs.version }}" installer\cdrca-installer.iss 2>&1 | Tee-Object -FilePath iscc_output.log
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=${{ steps.version.outputs.version }}" installer\newbaru-installer.iss 2>&1 | Tee-Object -FilePath iscc_output.log
           exit $LASTEXITCODE
         shell: pwsh
 
@@ -137,39 +137,39 @@ jobs:
 
       - name: Raw binary (platform-suffixed, for the npm wrapper)
         shell: pwsh
-        run: Copy-Item installer/staged/cdrca.exe cdrca-win32-x64.exe
+        run: Copy-Item installer/staged/nbaru.exe nbaru-win32-x64.exe
 
       - name: Checks on the built installer
         shell: pwsh
         run: |
-          $exe = "installer/output/cdrca-installer.exe"
+          $exe = "installer/output/newbaru-installer.exe"
           if (-not (Test-Path $exe)) { throw "$exe was not produced" }
           $item = Get-Item $exe
           if ($item.Length -lt 1MB) { throw "$exe is only $($item.Length) bytes -- the bundled files are missing" }
           Write-Host "installer file version: $((Get-Item $exe).VersionInfo.FileVersion)"
           # The bare binary that ships beside it must report the version we built.
-          $out = & ".\cdrca-win32-x64.exe" --version
+          $out = & ".\nbaru-win32-x64.exe" --version
           Write-Host $out
-          if ("$out" -notmatch [regex]::Escape("${{ steps.version.outputs.version }}")) { throw "cdrca-win32-x64.exe reports '$out', expected version ${{ steps.version.outputs.version }}" }
+          if ("$out" -notmatch [regex]::Escape("${{ steps.version.outputs.version }}")) { throw "nbaru-win32-x64.exe reports '$out', expected version ${{ steps.version.outputs.version }}" }
 
       - name: Flatten installer to repo root (see comment below)
         shell: pwsh
         # upload-artifact@v4 preserves each path's directory structure relative
         # to the shortest common ancestor when multiple paths of different
         # depths are given in one call -- mixing this nested path with the
-        # already-root-level cdrca-win32-x64.exe silently nested this one
-        # installer/output/cdrca-installer.exe inside the artifact instead of
+        # already-root-level nbaru-win32-x64.exe silently nested this one
+        # installer/output/newbaru-installer.exe inside the artifact instead of
         # placing it at the artifact root, so installers.yml's collect job
         # (which expects everything flat) reported it as entirely missing
         # even though the file itself built and passed every check above.
-        run: Copy-Item installer/output/cdrca-installer.exe cdrca-installer.exe
+        run: Copy-Item installer/output/newbaru-installer.exe newbaru-installer.exe
 
       - name: Upload build artifact (the installer and the bare binary)
         uses: actions/upload-artifact@v4
         with:
-          name: cdrca-installer-windows
+          name: newbaru-installer-windows
           path: |
-            cdrca-installer.exe
-            cdrca-win32-x64.exe
+            newbaru-installer.exe
+            nbaru-win32-x64.exe
           if-no-files-found: error
           retention-days: 14

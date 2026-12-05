@@ -1,29 +1,29 @@
-// Quark UI plugin for CDRCA
+// Quark UI plugin for Newbaru
 //
 // Registers on the ("syntax", "customRule") hook — the only hook that can
-// intercept a statement *before* CDRCA's own parser rejects it. Recognizes
+// intercept a statement *before* Newbaru's own parser rejects it. Recognizes
 // TWO directive shapes:
 //
 //   @<elementId> <preset>.<modifier>.<modifier>... = <value>
 //   @useLib quark.<libraryName>
 //
 // The first rewrites into a JS_BLOCK calling Quark.UI.mount(...), reusing
-// CDRCA's existing raw-JS code-gen path instead of teaching the transpiler
+// Newbaru's existing raw-JS code-gen path instead of teaching the transpiler
 // a new node type. The second rewrites into a JS_BLOCK calling
 // Quark.__declareLib(...), which the page-side loader
 // (Front-end/Transpiler-Plugins/quark-loader.js) reads at runtime to decide
-// which of Quark's own library bundles to <script>-inject — so a .cdrca
+// which of Quark's own library bundles to <script>-inject — so a .rz
 // file that only ever uses navbar/card doesn't need
 // quark-templates.js loaded, and a future plugin with its own multi-file
 // library set follows the exact same @useLib <pluginName>.<libraryName>
-// shape without any change to this file or to CDRCA's core tokenizer/
+// shape without any change to this file or to Newbaru's core tokenizer/
 // parser (see docs/PLUGIN-LIBRARIES.md for the full design).
 //
 // Permissions required: none. This plugin only reads tokens and returns a
 // plain object — it never touches fs/child_process, so it should be
 // registered with permissions: [] in plugins.json.
 //
-// Coexistence with other "@" plugins (e.g. cdrca-reactive-state, which
+// Coexistence with other "@" plugins (e.g. newbaru-reactive-state, which
 // registers at a higher priority for "bind"/event directives): the first
 // line of quarkCustomRule bails out if a higher-priority plugin already
 // produced a real node for this statement, so the two never fight over the
@@ -32,7 +32,7 @@
 // also match e.g. "@count bind.text = count" and misread "bind" as an
 // unknown preset name.
 //
-// Tokenizer workaround: CDRCA's real Tokenizer.js has a verified bug —
+// Tokenizer workaround: Newbaru's real Tokenizer.js has a verified bug —
 // a single-character identifier or single-digit number immediately
 // followed by another token has its `.type` silently overwritten with the
 // *following* token's type (e.g. "@x navbar" tokenizes "x" as type
@@ -73,7 +73,7 @@ function quarkCustomRule(currentValue, ctx) {
 
   const { tokens, pos, token } = ctx || {};
 
-  // Not an "@..." statement -> not ours. Return undefined so CDRCA's
+  // Not an "@..." statement -> not ours. Return undefined so Newbaru's
   // normal switch-case parsing (or another plugin) handles it.
   if (!token || token.value !== "@") return undefined;
 
@@ -94,7 +94,7 @@ function parseUseLib(tokens, p) {
   if (p >= tokens.length || !isIdentifierLike(tokens[p])) {
     throw new Error("Quark: expected a plugin name after '@useLib'");
   }
-  // Plugin names may be hyphenated (`cdrca-reactive-state`). The tokenizer
+  // Plugin names may be hyphenated (`newbaru-reactive-state`). The tokenizer
   // splits those into word / "-" / word (same reason the modifier-name
   // loop below does this), so join them back into one name before looking
   // for the "." that starts the library name.
@@ -164,7 +164,7 @@ function parseElementDirective(tokens, p) {
   // The real tokenizer splits a hex color like #2563eb into THREE
   // separate tokens: "#", a number token "2563", and an identifier
   // token "eb" (hex digits after the first non-digit aren't part of
-  // CDRCA's number token). So the value isn't necessarily one token —
+  // Newbaru's number token). So the value isn't necessarily one token —
   // concatenate every token's literal text up to (but not including)
   // the terminating newline/end-of-input, with no added whitespace.
   let value = null;

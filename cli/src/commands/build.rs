@@ -5,21 +5,21 @@ use std::path::Path;
 use crate::manifest::Manifest;
 use crate::project_state::ProjectState;
 
-const DEFAULT_LOGO: &[u8] = include_bytes!("../templates/assets/cdrca-logo.png");
+const DEFAULT_LOGO: &[u8] = include_bytes!("../templates/assets/newbaru-logo.png");
 
-/// `cdrca build app` — generates tauri.conf.json from cdrca.json into a
-/// scratch dir, resolves the icon (falling back to the bundled default CDRCA
+/// `nbaru build app` — generates tauri.conf.json from newbaru.json into a
+/// scratch dir, resolves the icon (falling back to the bundled default Newbaru
 /// logo), and invokes the Tauri build pipeline. The user never hand-writes
 /// Tauri config themselves.
 pub fn run(project_root: &Path) -> Result<()> {
-    let manifest = Manifest::load(&project_root.join("cdrca.json")).context("loading cdrca.json")?;
+    let manifest = Manifest::load(&project_root.join("newbaru.json")).context("loading newbaru.json")?;
 
-    let scratch = project_root.join(".cdrca-build");
+    let scratch = project_root.join(".newbaru-build");
     std::fs::create_dir_all(&scratch)?;
     std::fs::create_dir_all(scratch.join("icons"))?;
 
     // Resolve icon relative to project root; fall back to the bundled
-    // default CDRCA logo if missing, so we never ship a blank/generic icon.
+    // default Newbaru logo if missing, so we never ship a blank/generic icon.
     let icon_src = project_root.join(&manifest.icon);
     let resolved_icon = scratch.join("icons").join("icon.png");
     if icon_src.is_file() {
@@ -27,7 +27,7 @@ pub fn run(project_root: &Path) -> Result<()> {
             .context("copying project icon into build scratch dir")?;
     } else {
         eprintln!(
-            "warning: icon '{}' not found — using bundled default CDRCA logo",
+            "warning: icon '{}' not found — using bundled default Newbaru logo",
             manifest.icon
         );
         std::fs::write(&resolved_icon, DEFAULT_LOGO)?;
@@ -41,20 +41,20 @@ pub fn run(project_root: &Path) -> Result<()> {
 
     let state = ProjectState::load_or_default(project_root)?;
     let port = state.port.context(
-        "no port assigned to this project yet — run 'cdrca create app' or 'cdrca install cdrca' first",
+        "no port assigned to this project yet — run 'nbaru create app' or 'nbaru install newbaru' first",
     )?;
     if !state.port_patch_applied {
         eprintln!(
-            "warning: this project's local CDRCA copy was not successfully patched for \
-             per-project ports — the packaged app may fail to reach CDRCA on port {port} if \
-             CDRCA falls back to its hardcoded default (3000) instead."
+            "warning: this project's local Newbaru copy was not successfully patched for \
+             per-project ports — the packaged app may fail to reach Newbaru on port {port} if \
+             Newbaru falls back to its hardcoded default (3000) instead."
         );
     }
 
     let tauri_conf = json!({
         "productName": manifest.name,
         "version": manifest.version,
-        "identifier": format!("dev.cdrca.{}", sanitize_identifier(&manifest.name)),
+        "identifier": format!("dev.rz.{}", sanitize_identifier(&manifest.name)),
         "app": {
             "windows": [{
                 "title": manifest.name,
@@ -69,7 +69,7 @@ pub fn run(project_root: &Path) -> Result<()> {
         },
         // Port is baked in at create/install time (see patch.rs +
         // project_state.rs) — not renegotiated here. The remaining open gap
-        // is CDRCA's server-ready signal (see build.rs history / the CLI
+        // is Newbaru's server-ready signal (see build.rs history / the CLI
         // design discussion): there's still no clean "ready" event from
         // Servers.main.init(), so the packaged app's own startup sequence
         // needs a readiness poll against this fixed port rather than a
@@ -101,7 +101,7 @@ pub fn run(project_root: &Path) -> Result<()> {
         Ok(s) => bail!("tauri build exited with status {s}"),
         Err(e) => bail!(
             "failed to invoke `cargo tauri build` ({e}) — is the Tauri CLI installed? \
-             It's bundled by the CDRCA installer's Rust toolchain step."
+             It's bundled by the Newbaru installer's Rust toolchain step."
         ),
     }
 }

@@ -16,12 +16,12 @@ conventions with no rule connecting them:
 | `animations` | bare verb-first | `use X(...) as ball`, `add new action bounce1 2000 500` |
 | `animations` | bare assignment | `BGcolor = 0x1a1a2e` |
 | `quark` | `@`-prefixed, dot-chain | `@sidebar sidebar.closable.edgy = #2563eb` |
-| `cdrca-reactive-state` | bare verb-first | `state count = 0`, `watch count => ...` |
-| `cdrca-reactive-state` | `@`-prefixed | `@id bind:value = ...` |
+| `newbaru-reactive-state` | bare verb-first | `state count = 0`, `watch count => ...` |
+| `newbaru-reactive-state` | `@`-prefixed | `@id bind:value = ...` |
 | `ember` | bare verb-first, dot-chain, `with` | `fx heroCard bounce.elastic with { duration: 400 }` |
 
 Three real inconsistencies: `@` vs. bare keyword for "target an element"
-wasn't a clean split (`cdrca-reactive-state` used both, for different
+wasn't a clean split (`newbaru-reactive-state` used both, for different
 halves of its own feature set); parameter-passing had no rule at all
 (`=`, `with {...}`, plain trailing positional args, all with no logic
 connecting them); and `def <NOUN>` (animations' `def ACTION`/`def PROP`)
@@ -36,7 +36,7 @@ plugin author had no way to know to follow it.
 @id thing.chain = value
 ```
 
-Quark and `cdrca-reactive-state`'s bindings already agree on this; it's
+Quark and `newbaru-reactive-state`'s bindings already agree on this; it's
 official now, not just convention. `value` is always a single scalar —
 if a directive genuinely needs more than one field of configuration,
 that's a sign it should be two directives, not one directive with a

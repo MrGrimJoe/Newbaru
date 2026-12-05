@@ -4,7 +4,7 @@
 // (which data-quark-part elements a component-specific layout expects) and
 // can optionally scaffold empty part containers into an element that has
 // none yet. It never invents copy, links, or data — that always stays the
-// developer's own HTML/CDRCA content, per the core architecture rule that
+// developer's own HTML/Newbaru content, per the core architecture rule that
 // HTML remains the content source.
 //
 // This is intentionally a thin, optional layer on top of quark-core.js's

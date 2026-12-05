@@ -1,13 +1,13 @@
-// ember — a motion/effects system for CDRCA.
+// ember — a motion/effects system for Newbaru.
 //
 // Registers on the ("syntax", "customRule") hook, the same one Quark,
-// `animations`, and cdrca-reactive-state all use — see this plugin's
+// `animations`, and newbaru-reactive-state all use — see this plugin's
 // README for why that's the only integration surface a plugin actually
-// has (verified directly against CDRCA's real Back-end/Transpiler
+// has (verified directly against Newbaru's real Back-end/Transpiler
 // source, not assumed): PROP_USE/ACTION_USE/PROP_DEF/ACTION_DEF are AST
-// node types CDRCA's own core transpiler has dedicated, hard-coded
+// node types Newbaru's own core transpiler has dedicated, hard-coded
 // support for — a third-party plugin can't introduce a new one of those
-// without CDRCA's own core supporting it. JS_BLOCK is the one node type
+// without Newbaru's own core supporting it. JS_BLOCK is the one node type
 // guaranteed to work for anyone, which is why Quark, `animations`
 // (before it became a plugin), and reactive-state all ultimately funnel
 // through it too. Real scale, for a plugin, comes from what it builds on
@@ -21,7 +21,7 @@
 // Rewrites into a JS_BLOCK calling Ember.play(...) — ember-core.js's own
 // registry then looks up the named preset/easing and actually runs it.
 // This file only turns DSL tokens into that call; it never touches
-// fs/child_process, so it declares `permissions: []` in cdrca.json.
+// fs/child_process, so it declares `permissions: []` in newbaru.json.
 //
 // This plugin does NOT itself recognize `@useLib ember.<n>` — unlike
 // Quark's plugin.js, which parses it into a `Quark.__declareLib(...)`
@@ -37,7 +37,7 @@
 // even in its origin.
 //
 // Tokenizer workaround (same documented, verified bug Quark/
-// cdrca-reactive-state work around, confirmed again directly against the
+// newbaru-reactive-state work around, confirmed again directly against the
 // real tokenizer while building this plugin): never trust `.type`,
 // classify every token by the shape of `.value`.
 

@@ -12,7 +12,7 @@
 //! `<plugin>` isn't `"quark"`:
 //! 1. The target plugin's OWN declared `libraries` map (staged
 //!    alongside its `plugin.js` by `plugin_stage.rs` into
-//!    `Plugins/<plugin>/cdrca.json` — read back from there, not
+//!    `Plugins/<plugin>/newbaru.json` — read back from there, not
 //!    re-fetched from the registry).
 //! 2. Every installed `type: "library"` package whose `providesFor`
 //!    matches (see `library_stage.rs`'s `libraries.json` index) — this
@@ -43,7 +43,7 @@ const BODY_CLOSE_TAG: &str = "</body>";
 
 fn plugin_block_markers(plugin_name: &str) -> (String, String) {
     (
-        format!("<!-- PLUGIN:{plugin_name}:START (managed by cdrca CLI — do not hand-edit, see cli/src/plugin_frontend_patch.rs) -->"),
+        format!("<!-- PLUGIN:{plugin_name}:START (managed by nbaru CLI — do not hand-edit, see cli/src/plugin_frontend_patch.rs) -->"),
         format!("<!-- PLUGIN:{plugin_name}:END -->"),
     )
 }
@@ -61,7 +61,7 @@ pub enum GenericLibraryResolution {
 }
 
 /// Result for one non-Quark plugin referenced somewhere in this project's
-/// `.cdrca` source.
+/// `.rz` source.
 #[derive(Debug)]
 pub struct PluginFrontendResult {
     pub plugin_name: String,
@@ -77,7 +77,7 @@ pub enum PluginFrontendPatchOutcome {
     IndexHtmlNotFound,
 }
 
-/// Convenience wrapper: scans this project's `.cdrca` source for
+/// Convenience wrapper: scans this project's `.rz` source for
 /// `@useLib` directives, runs Quark's own (unchanged) frontend patch for
 /// `quark.*` references, and generically resolves + patches every other
 /// plugin's references. This is the ONE call site `create.rs`/`install.rs`
@@ -110,7 +110,7 @@ pub fn scan_and_patch_plugin_frontends(
 
 /// Separated from the scan-based convenience wrapper above so tests can
 /// exercise this with a hand-built `by_plugin` map, without needing real
-/// `.cdrca` files on disk — same split as
+/// `.rz` files on disk — same split as
 /// `quark_patch::patch_quark_frontend` vs `scan_and_patch_quark_frontend`.
 pub fn patch_generic_plugin_frontends(
     project_root: &Path,
@@ -135,25 +135,25 @@ pub fn patch_generic_plugin_frontends(
         // always-on engine dependency every other one of its libraries
         // needs loaded first — the same role quark-core.js plays for Quark,
         // except Quark's is hardcoded directly into the HTML template,
-        // where a generic (ember/cdrca-reactive-state/...) plugin's isn't.
+        // where a generic (ember/newbaru-reactive-state/...) plugin's isn't.
         // Without this, `load ember.presets` alone staged only
         // ember-presets.js and never ember-core.js, even though
         // ember-presets.js itself refuses to run without it ("ember-core.js
         // must be loaded first") — a real, silent breakage for every
         // generic plugin shaped this way, caught by actually running a
-        // project's page rather than just compiling its .cdrca source.
+        // project's page rather than just compiling its .rz source.
         // Resolved first, unconditionally, so it is always first in
         // script_tags regardless of `libs`'s (alphabetical, via LibRef's
         // derived Ord) sort order — correct by luck for
-        // cdrca-reactive-state ("core" < "query" < "store") but not
+        // newbaru-reactive-state ("core" < "query" < "store") but not
         // guaranteed for every plugin name.
         let already_referenced_core = libs.iter().any(|l| l.library_name == "core");
         let plugin_declares_core = project_root
             .join(PLUGINS_DIR_REL)
             .join(plugin_name)
-            .join("cdrca.json")
+            .join("newbaru.json")
             .is_file()
-            && std::fs::read_to_string(project_root.join(PLUGINS_DIR_REL).join(plugin_name).join("cdrca.json"))
+            && std::fs::read_to_string(project_root.join(PLUGINS_DIR_REL).join(plugin_name).join("newbaru.json"))
                 .ok()
                 .and_then(|raw| serde_json::from_str::<Manifest>(&raw).ok())
                 .map(|m| m.libraries.contains_key("core"))
@@ -212,7 +212,7 @@ fn resolve_and_stage_one(
     let plugin_manifest_path = project_root
         .join(PLUGINS_DIR_REL)
         .join(plugin_name)
-        .join("cdrca.json");
+        .join("newbaru.json");
     if plugin_manifest_path.is_file() {
         let raw = std::fs::read_to_string(&plugin_manifest_path)
             .with_context(|| format!("reading {}", plugin_manifest_path.display()))?;
@@ -276,7 +276,7 @@ fn replace_or_insert_block(contents: &str, plugin_name: &str, script_tags: &[Str
     }
     match contents.find(BODY_CLOSE_TAG) {
         Some(idx) => format!("{}{}\n{}", &contents[..idx], block, &contents[idx..]),
-        // No </body> tag at all — same "CDRCA's structure may have
+        // No </body> tag at all — same "Newbaru's structure may have
         // changed upstream" situation quark_patch.rs already handles as
         // NoInsertionPoint; here, just leave contents untouched for this
         // plugin's block rather than corrupting the file.
@@ -354,7 +354,7 @@ mod tests {
             libraries,
             provides_for: None,
         };
-        std::fs::write(plugin_dir.join("cdrca.json"), serde_json::to_string_pretty(&manifest).unwrap()).unwrap();
+        std::fs::write(plugin_dir.join("newbaru.json"), serde_json::to_string_pretty(&manifest).unwrap()).unwrap();
     }
 
     #[test]
@@ -386,7 +386,7 @@ mod tests {
         // ember-presets.js, never ember-core.js, even though
         // ember-presets.js itself refuses to run without it ("ember-core.js
         // must be loaded first") — found by actually running a real page,
-        // not by compiling .cdrca source (which never surfaces a missing
+        // not by compiling .rz source (which never surfaces a missing
         // <script> tag). A plugin's "core" library is an always-on engine
         // dependency, the same role quark-core.js plays for Quark — except
         // Quark's is hardcoded into the HTML template, so this generic
@@ -418,7 +418,7 @@ mod tests {
             libraries,
             provides_for: None,
         };
-        std::fs::write(plugin_dir.join("cdrca.json"), serde_json::to_string_pretty(&manifest).unwrap()).unwrap();
+        std::fs::write(plugin_dir.join("newbaru.json"), serde_json::to_string_pretty(&manifest).unwrap()).unwrap();
 
         // Only "presets" is referenced by a `load ember.presets` line — the
         // fix must bring "core" in anyway, and ahead of "presets" in the
@@ -545,12 +545,12 @@ mod tests {
     }
 
     #[test]
-    fn full_scan_end_to_end_from_real_cdrca_source_covers_both_quark_and_generic() {
+    fn full_scan_end_to_end_from_real_newbaru_source_covers_both_quark_and_generic() {
         let dir = tempfile::tempdir().unwrap();
         fake_frontend(dir.path(), "<html><body></body></html>");
         stage_fake_plugin_with_library(dir.path(), "mathcore", "icons", "dist-icons.js", "/* icons */");
         std::fs::write(
-            dir.path().join("main.cdrca"),
+            dir.path().join("main.rz"),
             "@useLib quark.components\n@useLib mathcore.icons\n@mainNav navbar.glass\n",
         )
         .unwrap();

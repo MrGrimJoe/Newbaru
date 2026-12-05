@@ -1,6 +1,6 @@
 // Tiny, dependency-free test harness. Run with:
 //   node tests/run.js
-// Copied verbatim from cdrca-reactive-state's tests/harness.js for
+// Copied verbatim from newbaru-reactive-state's tests/harness.js for
 // ecosystem consistency — same shape, so anyone familiar with one
 // plugin's tests can read this one immediately.
 

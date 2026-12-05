@@ -1,12 +1,12 @@
 mod auth;
-mod cdrca_bundle;
+mod newbaru_bundle;
 mod commands;
 mod fulltranspiler_patch;
 mod js_block_semicolon_patch;
 mod library_stage;
 mod lockfile;
 mod manifest;
-mod mrmib;
+mod ba;
 mod npm;
 mod package_stage;
 mod parser_spacing_patch;
@@ -25,7 +25,7 @@ mod store;
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "cdrca", version, about = "CLI, package manager, and build tool for CDRCA")]
+#[command(name = "nbaru", version, about = "CLI, package manager, and build tool for Newbaru")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -41,7 +41,7 @@ enum Command {
     Search { query: String },
     /// Show package details (permissions/uses prominently shown for plugins)
     Info { package: String },
-    /// Install a package: cdrca install <name>[@version]
+    /// Install a package: nbaru install <name>[@version]
     Install { spec: String },
     /// Update one package, or all installed packages if none given
     Update { package: Option<String> },
@@ -59,7 +59,7 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// Validate cdrca.json and publish a new release
+    /// Validate newbaru.json and publish a new release
     Publish,
     /// Scaffold a new project
     Create {
@@ -71,19 +71,19 @@ enum Command {
         #[command(subcommand)]
         what: BuildTarget,
     },
-    /// Launch the current project's CDRCA server on an OS-assigned port
+    /// Launch the current project's Newbaru server on an OS-assigned port
     Run,
-    /// Diagnose your local CDRCA environment: toolchain, login, registry
+    /// Diagnose your local Newbaru environment: toolchain, login, registry
     /// reachability, local package store health, and VS Code setup
     Doctor,
     /// Package the current project (or a named installed plugin/library/
-    /// package) into a distributable .mrmib archive
+    /// package) into a distributable .ba archive
     Pack {
-        /// Output path (default: <name>-<version>.mrmib in the project root)
+        /// Output path (default: <name>-<version>.ba in the project root)
         #[arg(long)]
         out: Option<String>,
     },
-    /// Export a plugin/library/package to .mrmib. With no name, exports
+    /// Export a plugin/library/package to .ba. With no name, exports
     /// everything this project has (its own package plus every staged
     /// plugin/library/package) automatically, into ./exports/
     Export {
@@ -91,7 +91,7 @@ enum Command {
         /// export everything.
         name: Option<String>,
         /// Output path: a directory for "everything", or the exact file
-        /// path when a name is given (default: <name>-<version>.mrmib in
+        /// path when a name is given (default: <name>-<version>.ba in
         /// the project root)
         #[arg(long)]
         out: Option<String>,
@@ -120,7 +120,7 @@ enum CompileTarget {
 
 #[derive(Subcommand)]
 enum CreateTarget {
-    /// Scaffold a full CDRCA app project
+    /// Scaffold a full Newbaru app project
     App { name: String },
     /// Scaffold a new transpiler plugin package
     Plugin {
@@ -149,7 +149,7 @@ async fn main() -> anyhow::Result<()> {
         Command::Logout => commands::login::logout()?,
         Command::Search { query } => commands::misc::search(&query).await?,
         Command::Info { package } => {
-            if package.ends_with(".mrmib") {
+            if package.ends_with(".ba") {
                 commands::pack::inspect(std::path::Path::new(&package))?
             } else {
                 commands::misc::info(&package).await?

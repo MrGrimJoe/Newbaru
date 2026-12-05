@@ -1,4 +1,4 @@
-## 0.3.1 - library collections and the shared runtime contract
+## 0.3.1-beta.1 (beta) - library collections and the shared runtime contract
 
 - CDRCA renamed to Newbaru across the repo (CLI, runtime, plugins, docs, CI).
 - New `nbaru library` command group (`validate`, `release`, `install`, `update`, `rollback`, `list`) backed by

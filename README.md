@@ -1,4 +1,6 @@
-# Newbaru
+# Newbaru (beta)
+
+> **Beta.** Expect bugs and breaking changes.
 
 A small declarative language for building web apps and interactive pages,
 plus the tooling around it: a CLI (`nbaru`), a package manager, installers

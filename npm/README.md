@@ -1,4 +1,6 @@
-# newbaru
+# newbaru (beta)
+
+> **Beta release.** Expect bugs and breaking changes.
 
 npm wrapper for the Newbaru CLI. Downloads the prebuilt `nbaru` binary from
 [GitHub Releases](https://github.com/MrGrimJoe/Newbaru/releases)

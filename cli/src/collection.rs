@@ -671,7 +671,9 @@ fn materialize(store: &LibraryStore, rel: &Release, resources: &[String], projec
 pub fn check_cli_compat(rel: &Release, cli_version: &str) -> Result<()> {
     if let Some(r) = &rel.manifest.compat.newbaru {
         let req = VersionReq::parse(r)?;
-        let v = Version::parse(cli_version)?;
+        let mut v = Version::parse(cli_version)?;
+        // A beta CLI counts as its base version; semver ranges skip pre-releases.
+        v.pre = semver::Prerelease::EMPTY;
         if !req.matches(&v) {
             bail!("{}@{} requires Newbaru {r}, but this CLI is {cli_version}", rel.library, rel.version);
         }
@@ -964,6 +966,14 @@ mod tests {
         assert_eq!(rollback(&s, proj.path(), "rossy-day", "0.2.9").unwrap(), "1.4.0");
         assert_eq!(CollectionLock::load(proj.path()).unwrap().libraries["rossy-day"].version, "1.4.0");
         assert!(proj.path().join(INSTALL_DIR).join("rossy-day/1.5.0").is_dir());
+    }
+
+    #[test]
+    fn beta_cli_satisfies_compat_range() {
+        let (_sd, s) = store();
+        s.publish(rossy("1.4.0", "<nav/>", "1.2.0").path()).unwrap();
+        let proj = tempfile::tempdir().unwrap();
+        install(&s, proj.path(), "rossy-day", None, None, false, "0.3.1-beta.1").unwrap();
     }
 
     #[test]

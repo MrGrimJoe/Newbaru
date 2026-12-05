@@ -20,12 +20,19 @@
 #endif
 #define MyAppPublisher "MrMIB"
 
+; VersionInfoVersion must be numeric, so drop a pre-release suffix like -beta.1.
+#if Pos("-", MyAppVersion) > 0
+  #define MyAppNumericVersion Copy(MyAppVersion, 1, Pos("-", MyAppVersion) - 1)
+#else
+  #define MyAppNumericVersion MyAppVersion
+#endif
+
 [Setup]
 AppId={{1EE14AE9-B830-4DDF-8787-89498C96AF0E}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 ; Shown in the installer .exe's own Properties > Details tab.
-VersionInfoVersion={#MyAppVersion}.0
+VersionInfoVersion={#MyAppNumericVersion}.0
 VersionInfoDescription=Newbaru installer
 AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\Newbaru

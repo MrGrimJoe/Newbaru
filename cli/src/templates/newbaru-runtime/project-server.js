@@ -12,7 +12,7 @@
 //      The URL is the project path plus `.js`, so the same <script> tag
 //      works here and in a built site.
 //   3. Serves background programs: `background from "stars.rz"` loads
-//        /__cdrca/bg/stars.rz.js
+//        /__newbaru/bg/stars.rz.js
 //      an ES module that draws that file's scene into a canvas it is handed.
 //   4. Serves everything else in `public/` as static files.
 //
@@ -31,13 +31,16 @@ const path = require("path");
 
 const RT_DIR = __dirname;
 const FRONT_END = path.join(RT_DIR, "Front-end");
-const RT_PREFIX = "/__cdrca/rt/";
-const BG_PREFIX = "/__cdrca/bg/";
+const RT_PREFIX = "/__newbaru/rt/";
+const BG_PREFIX = "/__newbaru/bg/";
 const RUNTIME_MARKER = "<!-- newbaru:runtime -->";
 // Folders that never hold project source. Dot-folders are skipped as well.
 const SKIP_DIRS = new Set(["node_modules", "target", "dist", "build"]);
 // Scripts on the preview page that belong to its editor, not to a project page.
 const PREVIEW_ONLY_SCRIPTS = new Set(["Parser.js", "index.js"]);
+// The 3D engine and the renderer built on it. A page whose program defines no
+// scene and attaches no backdrop doesn't load them.
+const THREE_ONLY_SCRIPTS = new Set(["three.js", "Renderer.js"]);
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -180,10 +183,10 @@ class NotFound extends Error {}
 
 // Compile <root>/<rel> (a .rz file) to JavaScript. Its `import`s are found
 // in the same virtual file system.
-function compileProgram(root, rel) {
+function compileProgram(root, rel, opts) {
   const vfs = buildVfs(root);
   if (!vfsHas(vfs, rel)) throw new NotFound(`no such file: ${rel}`);
-  return String(transpiler().transpile(vfs, {}, [rel]));
+  return String(transpiler().transpile(vfs, Object.assign({}, opts), [rel]));
 }
 
 // The compiled program starts its scene with this line, after everything else
@@ -244,7 +247,7 @@ function errorScript(title, message) {
 // The browser-side scripts a page needs, in load order: whatever the runtime's
 // own page loads (three.js, the renderer, Quark, the backdrop, and any library
 // the CLI staged there for an `@useLib`/`load` line) except its editor scripts.
-function runtimeScripts() {
+function runtimeScripts(needs3d = true) {
   const html = fs.readFileSync(path.join(FRONT_END, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
   const out = [];
   const re = /<script\b[^>]*?\bsrc\s*=\s*"([^"]+)"[^>]*>/gi;
@@ -254,6 +257,7 @@ function runtimeScripts() {
     if (!src.startsWith("./")) continue;
     const rel = src.slice(2);
     if (PREVIEW_ONLY_SCRIPTS.has(rel) || out.includes(rel)) continue;
+    if (!needs3d && THREE_ONLY_SCRIPTS.has(rel)) continue;
     out.push(rel);
   }
   return out;
@@ -266,7 +270,27 @@ const NEWBARU_SCRIPT = /<script\b[^>]*?\bsrc\s*=\s*["'][^"']*\.rz\.js(?:\?[^"']*
 //   1. the marker  <!-- newbaru:runtime -->  (put it exactly where you want it)
 //   2. just before the page's own  <script src="….rz.js">
 //   3. just before </body>
-// A page that already loads /__cdrca/rt/… scripts itself is left alone.
+// A page that already loads /__newbaru/rt/… scripts itself is left alone.
+// Does this page's program need the 3D engine? True when its compiled code
+// builds a scene or attaches a backdrop. Anything we can't tell (no project
+// root, no program, a compile error) answers true, which is the old behaviour.
+function pageNeeds3d(html, entry, root) {
+  if (!root) return true;
+  let rel = entry;
+  if (!rel) {
+    const own = NEWBARU_SCRIPT.exec(html);
+    if (!own) return false; // no program on the page at all
+    const src = /src\s*=\s*["']([^"'?#]+)/i.exec(own[0]);
+    if (!src) return true;
+    rel = src[1].replace(/^\/+/, "").replace(/\.js$/, "");
+  }
+  try {
+    return /ObjectAnimationSystem_INS|Backdrop\.attach\(/.test(compileProgram(root, rel, { lean: true }));
+  } catch (e) {
+    return true;
+  }
+}
+
 function injectRuntime(html, opts) {
   const entry = opts && opts.entry ? opts.entry : null;
   const hasOwnProgram = NEWBARU_SCRIPT.test(html);
@@ -274,7 +298,7 @@ function injectRuntime(html, opts) {
 
   const rt = alreadyHasRuntime
     ? ""
-    : runtimeScripts().map((s) => `<script src="${RT_PREFIX}${s}"></script>`).join("\n");
+    : runtimeScripts(pageNeeds3d(html, entry, opts && opts.root)).map((s) => `<script src="${RT_PREFIX}${s}"></script>`).join("\n");
   const prog = !hasOwnProgram && entry ? `<script src="/${entry}.js"></script>` : "";
   const block = [rt, prog].filter(Boolean).join("\n");
   if (block === "") return html;
@@ -364,7 +388,7 @@ function createServer(root, options) {
       const rel = pathname.slice(1, -3);
       if (safeJoin(root, rel)) {
         try {
-          return send(res, 200, MIME[".js"], compileProgram(root, rel) + `\n//# sourceURL=newbaru/${rel}.js\n`);
+          return send(res, 200, MIME[".js"], compileProgram(root, rel, { lean: true }) + `\n//# sourceURL=newbaru/${rel}.js\n`);
         } catch (e) {
           if (!(e instanceof NotFound)) {
             report("prog:" + rel + e.message, `newbaru: error compiling ${rel}\n${e.message}`);
@@ -395,7 +419,7 @@ function createServer(root, options) {
         report("page" + url, `newbaru: ${msg}`);
         return send(res, 500, "text/plain; charset=utf-8", msg);
       }
-      return send(res, 200, MIME[".html"], req.method === "HEAD" ? "" : injectRuntime(html, { entry: page.entry }));
+      return send(res, 200, MIME[".html"], req.method === "HEAD" ? "" : injectRuntime(html, { entry: page.entry, root }));
     }
 
     // 5. static files in public/

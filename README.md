@@ -10,7 +10,7 @@ You write short, one-line statements in `.rz` files that decorate the HTML
 you already have, instead of hand-writing the same boilerplate each time:
 
 ```
-require quark, newbaru-reactive-state, ember
+require quark, newbaru-reactive-state, animations
 
 state count = 0
 @inc    click => count += 1
@@ -29,13 +29,13 @@ state count = 0
 > `cli/src/templates/newbaru-runtime/`) into its own `node_modules/cdrca`. Full
 > credit for that starting point goes to Muhammad Ayyan. Everything else is
 > new and maintained by MrMIB: the CLI and package manager, the v2 grammar,
-> Quark, reactive state, Ember, Campfire, the installers and the VS Code
+> Quark, reactive state, element motion, the installers and the VS Code
 > extension. The two languages are not compatible or interchangeable, and the
 > original CDRCA's docs do not describe Newbaru's syntax.
 
 ## What's in the box
 
-Newbaru ships six plugins, all bundled into every project; a `.rz` file
+Newbaru ships four plugins, all bundled into every project; a `.rz` file
 turns on the ones it uses with `require`. They run in the compiler's plugin
 sandbox and declare what they need in `newbaru.json` (see
 [docs/PLUGIN-PERMISSIONS.md](./docs/PLUGIN-PERMISSIONS.md)).
@@ -45,9 +45,7 @@ sandbox and declare what they need in `newbaru.json` (see
 | **grammar** | MrMIB | The one statement grammar every other plugin speaks: `@id word [flags] [opt=value]`, `@id event => action`, `state x = 0`, `require`, `load`, `import`. Rewrites that one grammar for the other plugins, reports mistakes with a real line and column, and rejects old hand-written legacy syntax with a compile error. See [docs/SYNTAX.md](./docs/SYNTAX.md). |
 | **quark** | MrMIB | Prebuilt UI components applied in one line instead of hand-written markup and CSS: navbar, sidebar, tabs, breadcrumb, pagination; card, badge, avatar, alert, callout; button, input, textarea, select, checkbox, radio, toggle, form; modal, dropdown, tooltip, popover, toast, accordion; progress, loader, skeleton. Design families (`quark.family = soft`) restyle everything at once. [Reference](./docs/guides/QUARK-SYNTAX.md). |
 | **newbaru-reactive-state** | MrMIB | Reactive state and DOM binding with no virtual DOM and no framework: `state`, `computed`, watchers, collections, one- and two-way bindings (`bind.text`, `bind.*`), events, async state, `store` (state that survives reloads, `persist=local`) and `query` (a loading/data/error fetch wrapper with caching and refetch). [Docs](./docs/REACTIVE-STATE.md). |
-| **ember** | MrMIB | Motion on ordinary page elements. Presets `bounce`, `shake`, `fadeIn`, `fadeOut`, `slideUp`, `slideDown`, `spin`, `pulse`; easings `linear`, `smooth`, `back`, `elastic`, `bounce`; `stagger` and `chain` sequences; installable preset packs. [Docs](./plugins/ember/README.md). |
-| **campfire** | MrMIB | Branching dialogue and visual-novel-style scenes: `speaker`, typewriter-timed `say` lines, and `choice` blocks whose options send signals that branch the story. [Docs](./plugins/campfire/README.md). |
-| **animations** | CDRCA (original) | The original CDRCA scene grammar — `object`, `action`, `prop`, `scene.background` — for 3D scenes drawn with three.js, plus `backdrop`, which puts an animated canvas behind the page or an element. This is Ayyan's feature, lifted into a plugin; the built-in props (`BouncingSphere`, `RotatingCube`, ...) are documented in his repo. [Syntax guide](./docs/guides/ANIMATIONS-SYNTAX.md). |
+| **animations** | CDRCA (scene grammar) and MrMIB (motion) | Two things in one plugin. **Scenes:** the original CDRCA scene grammar (`object`, `action`, `prop`, `scene.background`) for 3D scenes drawn with three.js, plus `backdrop`, an animated canvas behind the page or an element; the built-in props (`BouncingSphere`, `RotatingCube`, ...) are documented in the original repo. **Motion:** `fx` animates ordinary elements with presets `bounce`, `shake`, `fade-in`, `fade-out`, `slide-up`, `slide-down`, `spin`, `pulse`, easings `linear`, `smooth`, `back`, `elastic`, `bounce`, and `stagger`/`chain` sequences. three.js loads only for pages that use a scene or backdrop. [Scenes](./docs/guides/ANIMATIONS-SYNTAX.md), [motion](./docs/guides/MOTION.md). |
 
 Outside the compiler there is one companion project:
 **[pythonmaster](https://github.com/MrGrimJoe/pythonmaster)** adds a
@@ -69,9 +67,9 @@ and install with `nbaru install ./thing.ba`, no registry required. See
   manager (search/install/publish/update packages, plugins, and apps),
   plus project scaffolding and a Tauri-based build pipeline that turns a
   Newbaru project into a distributable Windows `.exe`.
-- **`plugins/`** — the source, tests and examples of the Ember, Campfire and
-  `newbaru-reactive-state` plugins (Quark and the grammar plugin live in the
-  CLI's bundled runtime).
+- **`plugins/`** — the source, tests and examples of the `newbaru-reactive-state`
+  plugin and the animations examples (Quark, the grammar plugin and animations
+  live in the CLI's bundled runtime).
 - **`extension/`** — a VS Code extension: syntax highlighting, a
   "Create New Project" command, and a run button. Bundled into the
   installer below rather than published to the Marketplace separately —

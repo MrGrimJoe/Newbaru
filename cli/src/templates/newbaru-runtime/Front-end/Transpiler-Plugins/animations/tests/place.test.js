@@ -152,7 +152,7 @@ test("attach(): page and element backdrops coexist independently", async () => {
 });
 
 test("programUrl(): a compiled .rz background is addressed relative to the PAGE, not the runtime folder", () => {
-  assert.strictEqual(Backdrop.programUrl("src/bg.rz"), "http://localhost:3000/page/__cdrca/bg/src/bg.rz.js");
+  assert.strictEqual(Backdrop.programUrl("src/bg.rz"), "http://localhost:3000/page/__newbaru/bg/src/bg.rz.js");
 });
 
 test("attach(): relative module paths resolve against the page; absolute URLs pass through untouched", async () => {

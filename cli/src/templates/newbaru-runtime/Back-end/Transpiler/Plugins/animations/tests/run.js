@@ -1,7 +1,7 @@
 const { execFileSync } = require("child_process");
 const path = require("path");
 
-const files = ["plugin.test.js"];
+const files = ["plugin.test.js", "motion-core.test.js", "motion-easings.test.js", "motion-presets.test.js", "motion-sequences.test.js", "motion-plugin.test.js", "motion-dom.test.js"];
 let anyFailed = false;
 
 for (const file of files) {

@@ -244,6 +244,21 @@ var OAS_OBJ = {
 currentANIM = ObjectAnimationSystem_INS.main(OAS_OBJ).init(60, true);`,
     },
   ];
+  // The scene-less program: just the embedded JS statements (Quark/reactive
+  // state/etc.), in source order, with none of the 3D bootstrap around them.
+  let leanTemplate_OBJs = [
+    {
+      placeholder: ["JS_BLOCK"],
+      toString: general3DastToSTRplaceholder,
+    },
+  ];
+  function hasSceneContent(inps) {
+    return [
+      "scenes", "ACTION_DEF", "PROP_DEF", "PROP_USE", "ACTION_USE",
+      "prop_use", "action_use", "defaultGredientMap",
+      "stayTimeInit", "stayTimeEnd", "lerpTime", "backgroundColor",
+    ].some((k) => Array.isArray(inps[k]) && inps[k].length > 0);
+  }
   function defaultTemplateRenderer(inps) {
     return renderTemplate(defaultTemplateRenderer_OBJs, inps, {});
   }
@@ -519,11 +534,22 @@ currentANIM = ObjectAnimationSystem_INS.main(OAS_OBJ).init(60, true);`,
     return STRscenes.join(", \n\n");
   }
   //PST = Post semantic tree
-  function transpile(PST) {
+  function transpile(PST, opts) {
     // console.log(PST.length);
     let inps = reshapeToInps(PST) || {};
     // console.log(inps);
     inps = chunkInps(inps);
+    // With opts.lean (page programs; not backgrounds, which always need a scene
+    // start): a program that defines no scene doesn't need the 3D engine: emit only its
+    // embedded JS statements, so the page can skip three.js and the renderer
+    // (about 1.1 MB). If anything in that output still reaches for the scene
+    // system, fall back to the full program rather than ship a broken page.
+    if (opts && opts.lean && !hasSceneContent(inps)) {
+      let lean = renderTemplate(leanTemplate_OBJs, inps, {});
+      if (typeof lean === "string" && !/\bOAS_OBJ\b|\bObjectAnimationSystem_INS\b|\bTHREE\b/.test(lean)) {
+        return lean;
+      }
+    }
     let r = defaultTemplateRenderer(inps);
     return r || "PST err";
   }

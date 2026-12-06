@@ -392,7 +392,7 @@ function mainUniFile(newbaruCode, options) {
   );
 
   // fully combines the code and  template fills the chunks based on Renderer api
-  let fullyTranspiled = fullTranspiler_INS.transpile(postSemanticAnalyzed);
+  let fullyTranspiled = fullTranspiler_INS.transpile(postSemanticAnalyzed, options);
   fullyTranspiled = pluginAPI.run(
     "after",
     "fullTranspile",

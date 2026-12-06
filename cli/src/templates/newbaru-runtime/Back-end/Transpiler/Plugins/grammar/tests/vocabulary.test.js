@@ -29,8 +29,10 @@ test("embedded animations props table equals Renderer.js's exampleProps registry
   assert.deepStrictEqual(VOCABULARY.animations.props, extractAnimationsProps());
 });
 
-test("embedded animations capabilities match the fixed backdrop shape", () => {
-  assert.deepStrictEqual(VOCABULARY.animations.capabilities, ANIMATIONS_CAPABILITIES);
+test("embedded animations capabilities: the generated backdrop shape, plus hand-authored motion (fx)", () => {
+  const { fx, ...generated } = VOCABULARY.animations.capabilities;
+  assert.deepStrictEqual(generated, ANIMATIONS_CAPABILITIES);
+  assert.deepStrictEqual(fx.variants, ["bounce", "shake", "fade-in", "fade-out", "slide-up", "slide-down", "spin", "pulse"]);
 });
 
 test("the registry has what the docs promise: 27 components, 3 families", () => {

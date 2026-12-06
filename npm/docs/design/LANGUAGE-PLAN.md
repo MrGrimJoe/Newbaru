@@ -1,5 +1,8 @@
 # Newbaru language plan — one grammar for every plugin
 
+> **Note (Dec 2026):** the `campfire` plugin described below has since been removed from the project, and `ember` is being folded into `animations`. This plan is kept as the historical record of the v2 syntax work; see [ECOSYSTEM-ROADMAP.md](./ECOSYSTEM-ROADMAP.md) for current direction.
+
+
 ## ⚠️ ARCHITECTURAL DEBT — UPDATED, READ BEFORE TOUCHING THE GRAMMAR PLUGIN
 
 **Status: v2 syntax is the only syntax users should ever write or see documented, and hand-writing
@@ -648,7 +651,7 @@ an `html` field to `newbaru.json`. `nbaru run` checks `ProjectLayout::owns_page(
 dependency-free Node server — instead of the original preview server. It compiles `.rz` files
 on request (`/src/main.rz.js`), serves the project's own HTML with the runtime injected, serves
 `public/` as static files, and serves `background … from "file.rz"` as a compiled ES module at
-`/__cdrca/bg/<path>.js`. `import` was moved to web-style path resolution as part of this phase (it
+`/__newbaru/bg/<path>.js`. `import` was moved to web-style path resolution as part of this phase (it
 needed to know which file was asking, which only exists once a project is being served).
 
 **Verification.**

@@ -13,8 +13,6 @@
 #                        cli/src/templates/newbaru-runtime/Back-end/Transpiler/Plugins/grammar
 #                          (the plugin packager needs `acorn`; its tests fail without it)
 #                        plugins/newbaru-reactive-state
-#                        plugins/ember
-#                        plugins/campfire
 #   * jsdom reachable by every folder above AND by tools/generate-vocabulary.js.
 #     Simplest: `npm install --no-save jsdom@24` in EACH of those two folders
 #     (require() walks up node_modules from wherever a file lives, so
@@ -51,8 +49,6 @@ step "runtime contract (resources) tests"      bash -c "cd '$FE/runtime' && node
 step "runtime: plugin architecture"            node "$RT/tests/plugin-architecture.test.js"
 step "runtime: background end to end"          node "$RT/tests/background.e2e.test.js"
 step "project server (page ownership)"         node "$RT/tests/project-server.test.js"
-step "ember plugin tests"                      bash -c "cd '$ROOT/plugins/ember' && npm test"
-step "campfire plugin tests"                   bash -c "cd '$ROOT/plugins/campfire' && npm test"
 step "reactive-state suite"                    bash -c "cd '$ROOT/plugins/newbaru-reactive-state' && NEWBARU_RUNTIME_PATH='$RT' node tests/run.js"
 step "legacy corpus: old files unchanged"      node tools/corpus-diff.js
 step "v2 guide examples compile"               node tools/docs-v2-check.js

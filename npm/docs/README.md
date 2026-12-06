@@ -23,8 +23,7 @@ Everything here ships inside the `newbaru` npm package and is read by
 | `quark` | `guides/QUARK-SYNTAX.md` | `@directive` syntax and components |
 | `quark-reference` | `QUARK.md` | Quark reference |
 | `reactive-state` | `REACTIVE-STATE.md` | State, computed, bind, store, query |
-| `ember` | `plugins/ember/README.md` | Motion and effects |
-| `campfire` | `plugins/campfire/README.md` | Dialogue and branching narrative |
+| `motion` | `guides/MOTION.md` | `fx` element motion (part of `animations`) |
 | `plugins` | `guides/PLUGIN-DEVELOPMENT.md` | Build your own plugin or library |
 | `libraries` | `PLUGIN-LIBRARIES.md` | `load <plugin>.<library>` bundles |
 
@@ -36,5 +35,5 @@ Everything here ships inside the `newbaru` npm package and is read by
 
 ## Examples
 
-Complete, runnable: `example-ember`, `example-campfire`, `example-todo`,
+Complete, runnable: `example-motion`, `example-todo`,
 `example-todo-page` (under `plugins/*/examples/`).

@@ -209,7 +209,7 @@ error that says so.
 The path is read relative to the **project folder** (the same base as `entry`), not to the
 file that says `backdrop` — unlike `import`, which is file-relative (see
 [SYNTAX.md](../SYNTAX.md#imports)). The browser loads it as
-`/__cdrca/bg/<path>.js`, an ES module compiled from that file, run in its own
+`/__newbaru/bg/<path>.js`, an ES module compiled from that file, run in its own
 scope — so two backgrounds can reuse the same variable names without clashing.
 
 ### How the canvas is placed

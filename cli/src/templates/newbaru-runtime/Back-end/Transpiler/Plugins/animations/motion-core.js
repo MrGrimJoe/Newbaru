@@ -1,17 +1,17 @@
-// ember-core.js — ember's engine. Always-load bundle (`@useLib
-// ember.core`). Every `fx` statement compiles to a call into
-// `window.Ember.play(...)`, defined here.
+// motion-core.js — animations's engine. Always-load bundle (`@useLib
+// animations.core`). Every `fx` statement compiles to a call into
+// `window.Animations.play(...)`, defined here.
 //
 // This is the actual architecture, not a convenience wrapper: a preset
 // registry, an easing registry, and a real requestAnimationFrame-driven
-// interpolation loop that drives them. ember-easings.js, ember-presets.js,
-// and ember-sequences.js are all separate bundles that register INTO
+// interpolation loop that drives them. motion-easings.js, motion-presets.js,
+// and motion-sequences.js are all separate bundles that register INTO
 // this file's registries — none of them reach into each other directly,
 // the same relationship quark-components.js/quark-templates.js/
 // quark-families.js have to quark-core.js's own registries. A third
 // party publishing their own preset pack (`providesFor: {"plugin":
-// "ember", "library": "<theirs>"}`) registers into the exact same
-// registries this file owns, indistinguishably from ember's own
+// "animations", "library": "<theirs>"}`) registers into the exact same
+// registries this file owns, indistinguishably from animations's own
 // first-party bundles — there's no separate "official" registration path.
 //
 // A preset function's contract: (easedProgress, modifiers, params) =>
@@ -20,7 +20,7 @@
 // easing the modifiers selected. Pure function of its three arguments —
 // no closure-captured per-call state — is what makes a preset trivially
 // testable and safe to run for any element, which is why every bundled
-// preset in ember-presets.js is written that way.
+// preset in motion-presets.js is written that way.
 
 (function (global) {
   "use strict";
@@ -30,9 +30,9 @@
 
   // Real environments use requestAnimationFrame/performance.now; a
   // non-browser context (or a test) falls back to setTimeout/Date.now.
-  // Exposed as a mutable object (`Ember._clock`) specifically so tests
+  // Exposed as a mutable object (`Animations._clock`) specifically so tests
   // can swap in deterministic fakes without needing real delays — the
-  // same reason campfire-core.js exposes fake-timer-friendly seams.
+  // same reason motion-core.js exposes fake-timer-friendly seams.
   const realNow = typeof performance !== "undefined" ? () => performance.now() : () => Date.now();
   const realRaf =
     typeof global.requestAnimationFrame === "function"
@@ -44,14 +44,14 @@
 
   function registerPreset(name, fn) {
     if (typeof fn !== "function") {
-      throw new Error(`ember: registerPreset("${name}", ...) needs a function`);
+      throw new Error(`animations: registerPreset("${name}", ...) needs a function`);
     }
     presets[name] = fn;
   }
 
   function registerEasing(name, fn) {
     if (typeof fn !== "function") {
-      throw new Error(`ember: registerEasing("${name}", ...) needs a function`);
+      throw new Error(`animations: registerEasing("${name}", ...) needs a function`);
     }
     easings[name] = fn;
   }
@@ -80,7 +80,7 @@
   const DEFAULT_DURATION_MS = 500;
 
   // Returns a Promise that resolves once the animation completes — lets
-  // ember-sequences.js build stagger()/chain() on top with nothing more
+  // motion-sequences.js build stagger()/chain() on top with nothing more
   // than plain Promise composition, no separate "done" callback API to
   // maintain.
   function play(elementId, presetName, modifiers, params) {
@@ -90,14 +90,14 @@
     const doc = typeof global.document !== "undefined" ? global.document : null;
     const el = doc ? doc.getElementById(elementId) : null;
     if (!el) {
-      console.warn(`ember: no element with id "${elementId}" — "fx ${elementId} ${presetName}" did nothing.`);
+      console.warn(`animations: no element with id "${elementId}" — "fx ${elementId} ${presetName}" did nothing.`);
       return Promise.resolve();
     }
 
     const presetFn = presets[presetName];
     if (!presetFn) {
       console.warn(
-        `ember: unknown preset "${presetName}". Registered presets: ${Object.keys(presets).join(", ") || "(none — did you @useLib ember.presets?)"}`
+        `animations: unknown preset "${presetName}". Registered presets: ${Object.keys(presets).join(", ") || "(none — did you @useLib animations.presets?)"}`
       );
       return Promise.resolve();
     }
@@ -126,7 +126,7 @@
     return new Promise((resolve) => clock.setTimeout(resolve, ms));
   }
 
-  global.Ember = {
+  global.Animations = {
     registerPreset,
     registerEasing,
     play,

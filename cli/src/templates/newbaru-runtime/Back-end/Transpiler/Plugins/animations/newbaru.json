@@ -1,0 +1,25 @@
+{
+  "name": "animations",
+  "version": "0.2.0",
+  "description": "Animations for Newbaru: the original 3D scene/prop/action grammar and `backdrop`, plus element motion (`fx` presets, easings, stagger and chain sequences).",
+  "type": "plugin",
+  "entry": "plugin.js",
+  "icon": "icon.png",
+  "author": "MrMIB",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "repository": "https://github.com/MrGrimJoe/Newbaru",
+  "dependencies": {},
+  "permissions": [],
+  "uses": [
+    [
+      "syntax",
+      "customRule"
+    ]
+  ],
+  "libraries": {
+    "core": "motion-core.js",
+    "easings": "motion-easings.js",
+    "presets": "motion-presets.js",
+    "sequences": "motion-sequences.js"
+  }
+}

@@ -35,14 +35,12 @@ const TOPICS = {
   contributing: "CONTRIBUTING.md",
   plan: "design/LANGUAGE-PLAN.md",
   changes: "CHANGES.md",
-  ember: "plugins/ember/README.md",
-  campfire: "plugins/campfire/README.md",
+  motion: "guides/MOTION.md",
   "reactive-state-plugin": "plugins/newbaru-reactive-state/README.md",
 };
 // Runnable examples — the closest thing to tutorials: small complete projects.
 const EXAMPLES = {
-  "example-ember": "plugins/ember/examples/landing-hero.rz",
-  "example-campfire": "plugins/campfire/examples/by-the-lake.rz",
+  "example-motion": "plugins/animations/examples/landing-hero.rz",
   "example-todo": "plugins/newbaru-reactive-state/examples/todo-app/main.rz",
   "example-todo-page": "plugins/newbaru-reactive-state/examples/todo-app/index.html",
 };

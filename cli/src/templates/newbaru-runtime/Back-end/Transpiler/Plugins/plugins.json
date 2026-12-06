@@ -42,27 +42,5 @@
             ]
         ],
         "permissions": []
-    },
-    {
-        "name": "ember",
-        "path": "ember/plugin.js",
-        "uses": [
-            [
-                "syntax",
-                "customRule"
-            ]
-        ],
-        "permissions": []
-    },
-    {
-        "name": "campfire",
-        "path": "campfire/plugin.js",
-        "uses": [
-            [
-                "syntax",
-                "customRule"
-            ]
-        ],
-        "permissions": []
     }
 ]

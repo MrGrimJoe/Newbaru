@@ -1,11 +1,11 @@
-const { test, report, assert } = require("./harness");
+const { test, report, assert } = require("./motion-harness");
 
-require("../ember-core.js");
-const Ember = global.Ember;
-require("../ember-presets.js");
+require("../motion-core.js");
+const Animations = global.Animations;
+require("../motion-presets.js");
 
 function preset(name) {
-  const fn = Ember._presets[name];
+  const fn = Animations._presets[name];
   assert.ok(fn, `expected a registered preset named "${name}"`);
   return fn;
 }
@@ -19,9 +19,9 @@ function num(str) {
 }
 
 test("every bundled preset returns a plain object at t=0, t=0.5, and t=1 without throwing", () => {
-  for (const name of Object.keys(Ember._presets)) {
+  for (const name of Object.keys(Animations._presets)) {
     for (const t of [0, 0.5, 1]) {
-      const styles = Ember._presets[name](t, [], {});
+      const styles = Animations._presets[name](t, [], {});
       assert.strictEqual(typeof styles, "object");
       assert.ok(styles !== null);
     }

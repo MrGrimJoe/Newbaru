@@ -1,8 +1,8 @@
-const { test, report, assert } = require("./harness");
+const { test, report, assert } = require("./motion-harness");
 
-require("../ember-core.js");
-const Ember = global.Ember;
-require("../ember-sequences.js");
+require("../motion-core.js");
+const Animations = global.Animations;
+require("../motion-sequences.js");
 
 function fakeDocument(elementsById) {
   return { getElementById: (id) => elementsById[id] || null };
@@ -36,25 +36,25 @@ function fakeClock() {
 
 function installFakeClock() {
   const { clock, tick } = fakeClock();
-  Ember._clock.now = clock.now;
-  Ember._clock.raf = clock.raf;
-  Ember._clock.setTimeout = clock.setTimeout;
+  Animations._clock.now = clock.now;
+  Animations._clock.raf = clock.raf;
+  Animations._clock.setTimeout = clock.setTimeout;
   return tick;
 }
 
 // A minimal instant preset — resolves on the very first frame regardless
 // of duration, so these tests are about ORDERING/TIMING of stagger/chain
 // themselves, not preset math (already covered in presets.test.js).
-Ember.registerPreset("__test_instant", () => ({}));
+Animations.registerPreset("__test_instant", () => ({}));
 
 test("stagger(): plays every element, delay*index apart — not all at once", async () => {
   const els = { a: { style: {} }, b: { style: {} }, c: { style: {} } };
   global.document = fakeDocument(els);
   const tick = installFakeClock();
 
-  Ember.registerPreset("__test_mark", () => ({ opacity: "1" }));
+  Animations.registerPreset("__test_mark", () => ({ opacity: "1" }));
 
-  const done = Ember.stagger(["a", "b", "c"], "__test_mark", [], { delay: 50, duration: 0 });
+  const done = Animations.stagger(["a", "b", "c"], "__test_mark", [], { delay: 50, duration: 0 });
 
   await tick(0);
   assert.strictEqual(els.a.style.opacity, "1", "a should have started immediately");
@@ -76,10 +76,10 @@ test("stagger(): resolves only after every element's animation has actually comp
   global.document = fakeDocument(els);
   const tick = installFakeClock();
 
-  Ember.registerPreset("__test_slow", (t) => ({ opacity: String(t) }));
+  Animations.registerPreset("__test_slow", (t) => ({ opacity: String(t) }));
 
   let resolved = false;
-  const done = Ember.stagger(["a", "b"], "__test_slow", [], { delay: 100, duration: 200 }).then(() => (resolved = true));
+  const done = Animations.stagger(["a", "b"], "__test_slow", [], { delay: 100, duration: 200 }).then(() => (resolved = true));
 
   await tick(0); // a starts
   assert.strictEqual(resolved, false);
@@ -101,16 +101,16 @@ test("chain(): runs steps on one element strictly in order, each waiting for the
   const tick = installFakeClock();
 
   const order = [];
-  Ember.registerPreset("__test_step_a", () => {
+  Animations.registerPreset("__test_step_a", () => {
     order.push("a");
     return {};
   });
-  Ember.registerPreset("__test_step_b", () => {
+  Animations.registerPreset("__test_step_b", () => {
     order.push("b");
     return {};
   });
 
-  const done = Ember.chain("el", [
+  const done = Animations.chain("el", [
     { preset: "__test_step_a", params: { duration: 0 } },
     { preset: "__test_step_b", params: { duration: 0 } },
   ]);

@@ -370,22 +370,20 @@ const VOCABULARY = {
 };
 // </generated:vocabulary>
 
-// ember's vocabulary — hand-authored, not extracted from a live registry the
-// way Quark's is. ember-core.js/-presets.js/-easings.js declare a small,
+// motion's vocabulary — hand-authored, not extracted from a live registry the
+// way Quark's is. motion-core.js/-presets.js/-easings.js declare a small,
 // fixed set of preset and easing names directly in source (registerPreset/
 // registerEasing calls), not a runtime-queryable component list, so there is
-// nothing for a generator to introspect. Kept in sync by hand; ember's own
+// nothing for a generator to introspect. Kept in sync by hand; motion's own
 // equivalence tests (tests/equivalence.test.js) fail loudly if it drifts
-// from ember-presets.js / ember-easings.js.
-VOCABULARY.ember = {
-  capabilities: {
-    fx: {
+// from motion-presets.js / motion-easings.js.
+VOCABULARY.animations.capabilities.fx = {
       // First word after `fx` (the preset). Kebab-case here; `presetMap`
       // below gives the camelCase runtime name where they differ.
       variants: ["bounce", "shake", "fade-in", "fade-out", "slide-up", "slide-down", "spin", "pulse"],
       defaultVariant: null,
-      // Easings (ember-easings.js) plus every preset's own intensity/
-      // direction modifiers (ember-presets.js). Not preset-specific here,
+      // Easings (motion-easings.js) plus every preset's own intensity/
+      // direction modifiers (motion-presets.js). Not preset-specific here,
       // same as the legacy runtime: an unrecognised modifier for a given
       // preset is simply ignored by that preset's function, so accepting
       // the full set uniformly is exact parity, not looser validation.
@@ -394,8 +392,6 @@ VOCABULARY.ember = {
       // Value kinds: "px" (a bare number, unit stripped) and "duration"
       // (ms/s, normalised to a millisecond number).
       options: { distance: "px", duration: "duration" }
-    }
-  }
 };
 
 // Plugin settings: `<plugin>.<name> = <value>` with no `@id` — a whole-app
@@ -408,7 +404,7 @@ const SETTINGS = {
 };
 
 // `@<word>` statements that are not element rules. They look like
-// `@id word flag` (`@requires quark ember`), so they must be excluded before
+// `@id word flag` (`@requires quark motion`), so they must be excluded before
 // anything else is decided.
 const RESERVED_AT = ["IMPORT", "AddImport", "requires", "syntaxPlugin", "useLib"];
 
@@ -892,12 +888,12 @@ function directive(ctx, unit, text, textStart) {
   if (kw === "require") {
     const names = rest.split(",").map((x) => x.trim());
     if (rest.trim() === "" || names.some((n) => n === "")) {
-      throw new GrammarError(ctx, textStart, kw.length, "'require' needs at least one plugin name", "e.g. require quark, ember");
+      throw new GrammarError(ctx, textStart, kw.length, "'require' needs at least one plugin name", "e.g. require quark, animations");
     }
     for (const nm of names) {
       if (!WORD_RE.test(nm)) {
         const at = restStart + rest.indexOf(nm);
-        throw new GrammarError(ctx, at, nm.length, `'${nm}' is not a plugin name`, "plugin names are words like: require quark, ember");
+        throw new GrammarError(ctx, at, nm.length, `'${nm}' is not a plugin name`, "plugin names are words like: require quark, animations");
       }
     }
     return "@requires " + names.join(", ");
@@ -989,7 +985,7 @@ function elementRule(ctx, unit, text, textStart) {
 
   // ---- which component? An unqualified name (no `plugin.` prefix) is
   // looked up across every plugin's vocabulary — not just Quark's, now that
-  // animations and ember have one too — and it's a build error, not a
+  // animations and motion have one too — and it's a build error, not a
   // silent pick, if more than one plugin claims the same bare word
   // (section 3: "installing a library can therefore never change what an
   // existing file means").
@@ -1048,15 +1044,15 @@ function elementRule(ctx, unit, text, textStart) {
     );
   }
 
-  if (pluginName === "animations") {
-    return animationsCapabilityRule(ctx, id, cap, rest, restAt);
-  }
-
-  // ember's `fx` has its own shape entirely (no accent/family, a
+  // `fx` (element motion) has its own shape entirely (no accent/family, a
   // preset-is-always-first rule, a bare trailing duration) — hand off
   // rather than forcing it through Quark's variant/modifier/accent model.
-  if (pluginName === "ember") {
-    return emberFxRule(ctx, id, idAt, rest, restAt, def);
+  if (pluginName === "animations" && cap === "fx") {
+    return motionFxRule(ctx, id, idAt, rest, restAt, def);
+  }
+
+  if (pluginName === "animations") {
+    return animationsCapabilityRule(ctx, id, cap, rest, restAt);
   }
 
   // ---- flags and options
@@ -1323,7 +1319,7 @@ function animationsDeclaration(ctx, unit, text, textStart) {
   return null;
 }
 
-// A bare pixel amount: `40px`. Returns the unitless number ember's presets
+// A bare pixel amount: `40px`. Returns the unitless number motion's presets
 // expect (they take a plain px number, not a CSS string).
 function pxValue(ctx, raw, at) {
   const m = /^(\d+(?:\.\d+)?)px$/.exec(raw);
@@ -1333,14 +1329,14 @@ function pxValue(ctx, raw, at) {
   return parseFloat(m[1]);
 }
 
-// A duration: `600ms` or `2s`, for ember and campfire — normalised to a
+// A duration: `600ms` or `2s`, for motion — normalised to a
 // millisecond number, since both runtimes take plain milliseconds. Distinct
 // from this file's own `durationValue` (store/query's ms-or-unit-suffixed
-// form, which also accepts m/h/d and a bare number of ms): ember/campfire
+// form, which also accepts m/h/d and a bare number of ms): motion
 // never take a bare number, and never take m/h/d, so the two are kept
 // separate rather than merged into one that's looser than either caller
 // wants.
-function emberDurationValue(ctx, raw, at) {
+function motionDurationValue(ctx, raw, at) {
   const m = /^(\d+(?:\.\d+)?)(ms|s)$/.exec(raw);
   if (!m) {
     throw new GrammarError(ctx, at, raw.length, `'${raw}' is not a duration`, "use a number with ms or s — e.g. 600ms or 2s");
@@ -1349,11 +1345,11 @@ function emberDurationValue(ctx, raw, at) {
 }
 
 // `@id fx <preset> [modifier…] [distance=<px>] [duration=<ms|s>] [<bare duration>]`.
-// ember's shape doesn't fit the Quark flags-then-accent/family model: the
+// motion's shape doesn't fit the Quark flags-then-accent/family model: the
 // first word is ALWAYS the preset (never reachable later — see the "bounce"
 // note below), and a value can also arrive as a bare trailing literal
 // (`fx title shake strong 400ms`) instead of only `duration=…`.
-function emberFxRule(ctx, id, idAt, rest, restAt, def) {
+function motionFxRule(ctx, id, idAt, rest, restAt, def) {
   const words = splitWords(rest);
   const presetNames = def.variants;
   const modifierNames = def.modifiers;
@@ -1381,13 +1377,13 @@ function emberFxRule(ctx, id, idAt, rest, restAt, def) {
         throw new GrammarError(ctx, at, t.length, `'${name}' is given twice`);
       }
       const valueAt = at + name.length + 1;
-      opt[name] = def.options[name] === "px" ? pxValue(ctx, value, valueAt) : emberDurationValue(ctx, value, valueAt);
+      opt[name] = def.options[name] === "px" ? pxValue(ctx, value, valueAt) : motionDurationValue(ctx, value, valueAt);
       continue;
     }
 
     // Position, not membership, decides the preset: it's whatever comes
     // right after `fx`. This is why `bounce` (a preset) and `bounce` (an
-    // easing modifier — see ember-easings.js) don't collide: `fx bounce`
+    // easing modifier — see motion-easings.js) don't collide: `fx bounce`
     // is the preset, `fx shake bounce` is shake eased by bounce.
     if (w === 0) {
       if (presetNames.indexOf(t) === -1) {
@@ -1401,7 +1397,7 @@ function emberFxRule(ctx, id, idAt, rest, restAt, def) {
       if (opt.duration !== undefined) {
         throw new GrammarError(ctx, at, t.length, "'duration' is given twice");
       }
-      opt.duration = emberDurationValue(ctx, t, at);
+      opt.duration = motionDurationValue(ctx, t, at);
       continue;
     }
 
@@ -1427,7 +1423,7 @@ function emberFxRule(ctx, id, idAt, rest, restAt, def) {
   const hasParams = paramKeys.length > 0;
   // Unquoted keys (`{distance: 40, duration: 600}`), matching how a person
   // would hand-write the legacy `with { }` clause — not JSON.stringify's
-  // quoted-key form, which is equally valid JS but not what ember's own
+  // quoted-key form, which is equally valid JS but not what motion's own
   // examples/README use, and not what a byte-for-byte legacy comparison
   // expects.
   const paramsText = `{${paramKeys.map((k) => `${k}: ${params[k]}`).join(", ")}}`;
@@ -1436,16 +1432,16 @@ function emberFxRule(ctx, id, idAt, rest, restAt, def) {
 
   // Emit true legacy `fx` text when the id fits the legacy tokenizer (same
   // restriction as Quark's hyphenated-id case above), so the statement runs
-  // through ember's own, completely unchanged parser and Ember.play(...)
-  // call — proof by construction that ember "passes unchanged". A
+  // through motion's own, completely unchanged parser and Animations.play(...)
+  // call — proof by construction that motion "passes unchanged". A
   // hyphenated id falls back to the direct call, with the exact same
-  // arguments Ember.play(elementId, presetName, modifiers, params) takes.
+  // arguments Animations.play(elementId, presetName, modifiers, params) takes.
   if (LEGACY_ID_RE.test(id)) {
     return `fx ${id} ${chain}` + (hasParams ? ` with ${paramsText}` : "");
   }
   const args = [JSON.stringify(id), JSON.stringify(runtimeName), JSON.stringify(mods)];
   args.push(hasParams ? paramsText : "undefined");
-  return `JS { Ember.play(${args.join(", ")}); }`;
+  return `JS { Animations.play(${args.join(", ")}); }`;
 }
 
 // `<plugin>.<name> = <value>` — a whole-app setting, no `@id`. Only
@@ -1466,144 +1462,6 @@ function settingStatement(ctx, unit, text, textStart) {
     throw new GrammarError(ctx, valueAt, raw.length, `unknown value '${val}' for ${key}${didYouMean(val, def.values)}`, `${key} is one of: ${def.values.join(", ")}`);
   }
   return def.compile(val);
-}
-
-// ---------------------------------------------------------------- campfire
-//
-// campfire has no `@id` (speakers and dialogue aren't tied to an element)
-// and no dotted legacy form to reuse, so these three get their own parsing
-// rather than going through elementRule()/directive(). Each one only claims
-// text that is UNAMBIGUOUSLY v2: `speaker` is a brand-new leading keyword
-// (legacy is `def SPEAKER …`, never bare `speaker`), `choice` claims only
-// when a `{` follows the prompt (legacy closes with `end choice`, never a
-// brace), and `say` claims only when it has a `wait=` clause (legacy's
-// `wait 2000` has no `=`; `say id "line"` alone is already identical in
-// both syntaxes, so there is nothing to rewrite). Anything not clearly ours
-// returns null and falls through to campfire's own unchanged parser.
-
-// speaker <id> name="<Display Name>" color=<color>
-function campfireSpeaker(ctx, text, textStart) {
-  const KW = "speaker";
-  const rest = text.slice(KW.length);
-  const restStart = textStart + KW.length;
-  const words = splitWords(rest);
-  if (words.length === 0) {
-    throw new GrammarError(ctx, textStart, KW.length, "'speaker' needs an id", 'e.g. speaker aria name="Aria" color=#ffcc66');
-  }
-  const idWord = words[0];
-  const id = idWord.text;
-  const idAt = restStart + idWord.start;
-  if (!LEGACY_ID_RE.test(id)) {
-    throw new GrammarError(ctx, idAt, id.length, `'${id}' is not a valid speaker id`, "speaker ids are plain words, e.g. aria, narrator");
-  }
-
-  const opt = {};
-  for (let w = 1; w < words.length; w++) {
-    const word = words[w];
-    const at = restStart + word.start;
-    const t = word.text;
-    const optMatch = /^(name|color)=([\s\S]*)$/.exec(t);
-    if (!optMatch) {
-      throw new GrammarError(ctx, at, t.length, `unexpected '${t}'`, 'speaker takes name="…" and color=…, e.g. speaker aria name="Aria" color=#ffcc66');
-    }
-    const name = optMatch[1];
-    const value = optMatch[2];
-    if (opt[name] !== undefined) {
-      throw new GrammarError(ctx, at, t.length, `'${name}' is given twice`);
-    }
-    const valueAt = at + name.length + 1;
-    if (name === "name") {
-      if (!/^"[^"\n]*"$/.test(value)) {
-        throw new GrammarError(ctx, valueAt, value.length, "name needs a quoted string", 'e.g. name="Aria"');
-      }
-      opt.name = value;
-    } else {
-      opt.color = colorValue(ctx, value, valueAt);
-    }
-  }
-  if (opt.name === undefined || opt.color === undefined) {
-    throw new GrammarError(ctx, textStart, text.length, "speaker needs both name= and color=", 'e.g. speaker aria name="Aria" color=#ffcc66');
-  }
-  return `JS { Campfire.defineSpeaker(${JSON.stringify(id)}, { name: ${opt.name}, color: ${JSON.stringify(opt.color)} }); }`;
-}
-
-// say <id> "<line>" [wait=<duration>]
-function campfireSay(ctx, text, textStart) {
-  const KW = "say";
-  const rest = text.slice(KW.length);
-  const restStart = textStart + KW.length;
-  const words = splitWords(rest);
-  if (words.length < 2) return null; // not enough to be either form — leave it
-  const idWord = words[0];
-  const lineWord = words[1];
-  if (!/^"[^"\n]*"$/.test(lineWord.text)) return null; // not `say id "line" …` at all — not ours
-
-  if (words.length === 2) return null; // identical in both syntaxes — no rewrite needed
-  if (words.length > 3) return null; // not a shape v2 defines — leave it to campfire's own parser
-  const tail = words[2];
-  const optMatch = /^wait=([\s\S]*)$/.exec(tail.text);
-  if (!optMatch) return null; // e.g. legacy's bare `wait 2000` — leave it
-
-  const id = idWord.text;
-  const idAt = restStart + idWord.start;
-  if (!LEGACY_ID_RE.test(id)) {
-    throw new GrammarError(ctx, idAt, id.length, `'${id}' is not a valid speaker id`, "speaker ids are plain words, e.g. aria");
-  }
-  const at = restStart + tail.start;
-  const valueAt = at + "wait=".length;
-  const wait = emberDurationValue(ctx, optMatch[1], valueAt);
-  return `JS { Campfire.say(${JSON.stringify(id)}, ${lineWord.text}, { wait: ${wait} }); }`;
-}
-
-// choice <id> "<prompt>" { option "<label>" signal=<name> … }
-function campfireChoice(ctx, text, textStart) {
-  const head = /^choice\s+(\S+)\s+("(?:[^"\\\n]|\\.)*")/.exec(text);
-  if (!head) return null; // not shaped like `choice id "prompt" …` — leave it
-  const afterPrompt = text.slice(head[0].length).trimStart();
-  if (!afterPrompt.startsWith("{")) return null; // legacy `… end choice` form — leave it
-
-  const id = head[1];
-  const promptLiteral = head[2];
-  if (!LEGACY_ID_RE.test(id)) {
-    const idAt = textStart + text.indexOf(id, "choice".length);
-    throw new GrammarError(ctx, idAt, id.length, `'${id}' is not a valid speaker id`, "speaker ids are plain words, e.g. aria");
-  }
-
-  const braceStart = text.indexOf("{", head[0].length);
-  const close = text.lastIndexOf("}");
-  if (close === -1 || close < braceStart) {
-    throw new GrammarError(ctx, textStart, text.length, "'choice' block is missing its closing '}'", 'e.g. choice aria "…" { option "…" signal=name }');
-  }
-  const body = text.slice(braceStart + 1, close);
-  const bodyStart = textStart + braceStart + 1;
-
-  const options = [];
-  let lineOffset = 0;
-  for (const rawLine of body.split("\n")) {
-    const line = rawLine.trim();
-    const indent = rawLine.length - rawLine.trimStart().length;
-    const lineAt = bodyStart + lineOffset + indent;
-    lineOffset += rawLine.length + 1;
-    if (line === "" || line.startsWith("//")) continue;
-    const om = /^option\s+("(?:[^"\\\n]|\\.)*")\s+signal=([A-Za-z_][A-Za-z0-9_]*)\s*$/.exec(line);
-    if (!om) {
-      throw new GrammarError(ctx, lineAt, line.length, `expected 'option "<label>" signal=<name>'`, 'e.g. option "Sure." signal=stayFriendly');
-    }
-    options.push({ label: om[1], signal: om[2] });
-  }
-  if (options.length === 0) {
-    throw new GrammarError(ctx, textStart, text.length, "'choice' needs at least one 'option'");
-  }
-  const optionsArg = options.map((o) => `{ label: ${o.label}, signal: ${JSON.stringify(o.signal)} }`).join(", ");
-  return `JS { Campfire.choice(${JSON.stringify(id)}, ${promptLiteral}, [${optionsArg}]); }`;
-}
-
-// Dispatches to whichever of the three claims this statement, or null.
-function campfireStatement(ctx, unit, text, textStart) {
-  if (/^speaker(?=\s)/.test(text)) return campfireSpeaker(ctx, text, textStart);
-  if (/^say(?=\s)/.test(text)) return campfireSay(ctx, text, textStart);
-  if (/^choice(?=\s)/.test(text)) return campfireChoice(ctx, text, textStart);
-  return null;
 }
 
 // ---------------------------------------------------------------- legacy rejection
@@ -1824,7 +1682,6 @@ function createBaseRegistry() {
   reg.register("statement", "directive", directive);
   reg.register("statement", "animationsDeclaration", animationsDeclaration);
   reg.register("statement", "settingStatement", settingStatement);
-  reg.register("statement", "campfireStatement", campfireStatement);
   reg.register("guard", "rejectLegacySyntax", function (ctx, unit, text, textStart) {
     rejectLegacySyntax(ctx, text, textStart);
     return null;
@@ -1945,14 +1802,10 @@ module.exports.__internals = {
   animationsDeclaration,
   sceneColorValue,
   PROP_PATH_PREFIX,
-  emberFxRule,
+  motionFxRule,
   settingStatement,
-  campfireStatement,
-  campfireSpeaker,
-  campfireSay,
-  campfireChoice,
   pxValue,
-  emberDurationValue,
+  motionDurationValue,
   rejectLegacySyntax,
   createRegistry,
   createBaseRegistry,

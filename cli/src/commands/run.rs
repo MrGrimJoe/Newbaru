@@ -31,6 +31,15 @@ pub fn run(project_root: &Path) -> Result<()> {
         "no port assigned to this project yet — run 'nbaru create app' or 'nbaru install newbaru' first",
     )?;
 
+    // Stage the browser-side libraries the project's `load`/`@useLib` lines name.
+    // This used to happen only at create/install time, so adding a `load` line to
+    // an existing project and running it left the page without the library
+    // (`NEWBARU is not defined`, with no message). Idempotent, so safe on every run.
+    let (quark_frontend_outcome, generic_frontend_outcome, generic_frontend_results) =
+        crate::plugin_frontend_patch::scan_and_patch_plugin_frontends(project_root)?;
+    crate::quark_patch::report_quark_frontend_outcome(&quark_frontend_outcome);
+    crate::commands::create::report_generic_frontend_results(&generic_frontend_outcome, &generic_frontend_results);
+
     let layout = ProjectLayout::load(project_root)?;
     if layout.owns_page() {
         layout.validate(project_root)?;

@@ -18,7 +18,7 @@ conventions with no rule connecting them:
 | `quark` | `@`-prefixed, dot-chain | `@sidebar sidebar.closable.edgy = #2563eb` |
 | `newbaru-reactive-state` | bare verb-first | `state count = 0`, `watch count => ...` |
 | `newbaru-reactive-state` | `@`-prefixed | `@id bind:value = ...` |
-| `ember` | bare verb-first, dot-chain, `with` | `fx heroCard bounce.elastic with { duration: 400 }` |
+| `animations` (`fx`) | bare verb-first, dot-chain, `with` | `fx heroCard bounce.elastic with { duration: 400 }` |
 
 Three real inconsistencies: `@` vs. bare keyword for "target an element"
 wasn't a clean split (`newbaru-reactive-state` used both, for different

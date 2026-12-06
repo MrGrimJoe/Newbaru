@@ -1,3 +1,18 @@
+## Unreleased
+
+- Pages whose program defines no scene (and attaches no backdrop) no longer load three.js or
+  the renderer, and their compiled program no longer includes an empty scene bootstrap.
+  Scene and backdrop pages are unchanged; uncertain cases keep the full runtime.
+- Runtime URL prefix is now `/__newbaru/` (was `/__cdrca/`).
+- `ember` is merged into `animations` (one plugin for scenes, backdrops and element motion):
+  `require animations`, `load animations.core|easings|presets|sequences`, browser object
+  `Animations`. `campfire` is removed.
+- `nbaru run` now stages the libraries named by `load`/`@useLib` lines, so adding one to an
+  existing project works.
+- Lazy loading, Ember/Campfire decisions and the PythonMaster audit are recorded in `docs/design/ECOSYSTEM-ROADMAP.md`;
+  `docs/design/RUNTIME-ADAPTERS.md` lists what Quark, Motion and Reactive State need to plug into the shared contract.
+- PythonMaster deploy guard: refuses to mirror into a home directory, `/` or a top-level system directory (that repo).
+
 ## 0.3.1-beta.1 (beta) - library collections and the shared runtime contract
 
 - CDRCA renamed to Newbaru across the repo (CLI, runtime, plugins, docs, CI).
@@ -142,7 +157,7 @@ and `nbaru run` serves it: your HTML, Newbaru's runtime scripts added automatica
 - **A project without either field is untouched** — `nbaru run` starts the exact same preview
   server it always has.
 - **`background … from "file.rz"`** (phase 1's interim animations verb) now works end to end:
-  the other file is served as a compiled ES module at `/__cdrca/bg/<path>.js`.
+  the other file is served as a compiled ES module at `/__newbaru/bg/<path>.js`.
 - **`import "…"` is now web-style**: relative to the file that says `import`, not the project root.
   It compiles to `@AddImport` rather than legacy `@IMPORT`, because a header-position `@IMPORT`
   silently drops anything past the first hop of a chain — `@AddImport` doesn't. Legacy `@IMPORT` is
@@ -223,8 +238,8 @@ note pointing at the new spelling), `MANIFEST-SPEC.md` (the two new local-only f
 3. **A production/static build needs the same runtime scripts a served page gets** —
    `project_server.js`'s `runtimeScripts()` derives that list from the preview page in one place;
    worth reusing rather than re-deriving for `build web`'s output.
-4. **`background … from "x.rz"` needs a compiled module at `__cdrca/bg/<path>.js`.** For a
-   static build, the natural mapping is `dist/__cdrca/bg/<path>.js`; the URL itself is built by one
+4. **`background … from "x.rz"` needs a compiled module at `__newbaru/bg/<path>.js`.** For a
+   static build, the natural mapping is `dist/__newbaru/bg/<path>.js`; the URL itself is built by one
    function, `Backdrop.programUrl`, in `animations-backdrop.js`.
 5. **Compile order:** the grammar plugin rewrites v2 syntax to legacy syntax before parsing, so
    anything that calls `transpile()` gets it for free. Anything that reads `.rz` text another

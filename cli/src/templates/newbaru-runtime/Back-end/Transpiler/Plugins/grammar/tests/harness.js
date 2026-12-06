@@ -1,12 +1,12 @@
 // Tiny, dependency-free test harness. Run with:
 //   node tests/run.js
-// Same shape as newbaru-reactive-state's/campfire's own harness.js, with
+// Same shape as newbaru-reactive-state's own harness.js, with
 // one addition: test() also accepts an async fn — needed because
-// ember-core.js's play()/wait() are genuinely Promise-based. Tests run
+// motion-core.js's play()/wait() are genuinely Promise-based. Tests run
 // strictly SEQUENTIALLY (each chained onto the end of the previous one),
-// not fired off in parallel — several of ember's own test files
+// not fired off in parallel — several of the motion test files
 // deliberately share mutable global state between tests (global.document,
-// Ember._clock), the same way a real page only has one of each; running
+// Animations._clock), the same way a real page only has one of each; running
 // them concurrently let later tests' setup silently clobber earlier
 // tests' still-in-flight state, a real bug this exact design caught
 // while writing sequences.test.js. Call sites stay exactly like every

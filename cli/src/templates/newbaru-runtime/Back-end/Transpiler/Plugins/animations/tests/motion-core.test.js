@@ -1,7 +1,7 @@
-const { test, report, assert } = require("./harness");
+const { test, report, assert } = require("./motion-harness");
 
-require("../ember-core.js");
-const Ember = global.Ember;
+require("../motion-core.js");
+const Animations = global.Animations;
 
 // A minimal fake "element" — just enough of the .style surface play()
 // actually touches. Deliberately not jsdom here: core.js's own logic
@@ -62,13 +62,13 @@ function fakeClock() {
 
 test("play(): unknown element warns and resolves immediately, doesn't throw", async () => {
   global.document = fakeDocument({});
-  const result = await Ember.play("missing", "bounce", [], {});
+  const result = await Animations.play("missing", "bounce", [], {});
   assert.strictEqual(result, undefined);
 });
 
 test("play(): unknown preset warns and resolves immediately, doesn't throw", async () => {
   global.document = fakeDocument({ el: { style: {} } });
-  const result = await Ember.play("el", "not-a-real-preset", [], {});
+  const result = await Animations.play("el", "not-a-real-preset", [], {});
   assert.strictEqual(result, undefined);
 });
 
@@ -76,18 +76,18 @@ test("play(): drives a registered preset frame-by-frame via the injected clock, 
   const el = { style: {} };
   global.document = fakeDocument({ el });
   const { clock, tick } = fakeClock();
-  Ember._clock.now = clock.now;
-  Ember._clock.raf = clock.raf;
-  Ember._clock.setTimeout = clock.setTimeout;
+  Animations._clock.now = clock.now;
+  Animations._clock.raf = clock.raf;
+  Animations._clock.setTimeout = clock.setTimeout;
 
   const seenProgress = [];
-  Ember.registerPreset("__test_linear_opacity", (t) => {
+  Animations.registerPreset("__test_linear_opacity", (t) => {
     seenProgress.push(t);
     return { opacity: String(t) };
   });
 
   let resolved = false;
-  const donePromise = Ember.play("el", "__test_linear_opacity", [], { duration: 100 }).then(() => (resolved = true));
+  const donePromise = Animations.play("el", "__test_linear_opacity", [], { duration: 100 }).then(() => (resolved = true));
 
   await tick(0); // first frame, progress 0
   assert.strictEqual(el.style.opacity, "0");
@@ -109,36 +109,36 @@ test("play(): an easing modifier actually changes the applied progress curve, no
   const el = { style: {} };
   global.document = fakeDocument({ el });
   const { clock, tick } = fakeClock();
-  Ember._clock.now = clock.now;
-  Ember._clock.raf = clock.raf;
-  Ember._clock.setTimeout = clock.setTimeout;
+  Animations._clock.now = clock.now;
+  Animations._clock.raf = clock.raf;
+  Animations._clock.setTimeout = clock.setTimeout;
 
   const seen = [];
-  Ember.registerPreset("__test_record", (t) => {
+  Animations.registerPreset("__test_record", (t) => {
     seen.push(t);
     return {};
   });
-  Ember.registerEasing("__test_double_then_clamp", (t) => Math.min(1, t * 2));
+  Animations.registerEasing("__test_double_then_clamp", (t) => Math.min(1, t * 2));
 
-  Ember.play("el", "__test_record", ["__test_double_then_clamp"], { duration: 100 });
+  Animations.play("el", "__test_record", ["__test_double_then_clamp"], { duration: 100 });
   await tick(0);
   await tick(25); // raw progress 0.25 -> eased should be 0.5, not 0.25
   assert.strictEqual(seen[seen.length - 1], 0.5);
 });
 
 test("resolveEasing(): falls back to linear when no modifier names a registered easing", () => {
-  const ease = Ember._resolveEasing(["strong", "not-an-easing"]);
+  const ease = Animations._resolveEasing(["strong", "not-an-easing"]);
   assert.strictEqual(ease(0.42), 0.42);
 });
 
 test("wait(): resolves after the injected clock's setTimeout fires, not before", async () => {
   const { clock, tick } = fakeClock();
-  Ember._clock.now = clock.now;
-  Ember._clock.raf = clock.raf;
-  Ember._clock.setTimeout = clock.setTimeout;
+  Animations._clock.now = clock.now;
+  Animations._clock.raf = clock.raf;
+  Animations._clock.setTimeout = clock.setTimeout;
 
   let done = false;
-  Ember.wait(200).then(() => (done = true));
+  Animations.wait(200).then(() => (done = true));
   await tick(100);
   assert.strictEqual(done, false);
   await tick(100);

@@ -151,6 +151,26 @@ const BUNDLED_FILES: &[(&str, &str)] = &[
         include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/animations/plugin.js"),
     ),
     (
+        "Back-end/Transpiler/Plugins/animations/newbaru.json",
+        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/animations/newbaru.json"),
+    ),
+    (
+        "Back-end/Transpiler/Plugins/animations/motion-core.js",
+        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/animations/motion-core.js"),
+    ),
+    (
+        "Back-end/Transpiler/Plugins/animations/motion-easings.js",
+        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/animations/motion-easings.js"),
+    ),
+    (
+        "Back-end/Transpiler/Plugins/animations/motion-presets.js",
+        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/animations/motion-presets.js"),
+    ),
+    (
+        "Back-end/Transpiler/Plugins/animations/motion-sequences.js",
+        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/animations/motion-sequences.js"),
+    ),
+    (
         // Same bug, same fix, found the same way: registered in
         // plugins.json but ABSENT from this bundle, so a CLI-scaffolded
         // project had `newbaru-reactive-state` in plugins.json with no file
@@ -165,61 +185,14 @@ const BUNDLED_FILES: &[(&str, &str)] = &[
         "Back-end/Transpiler/Plugins/newbaru-reactive-state/plugin.js",
         include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/newbaru-reactive-state/plugin.js"),
     ),
-    (
-        // `ember` and `campfire` are bundled by default, so they are registered in
-        // plugins.json — which means (same rule as the entries above) their
-        // files MUST be written here, or a CLI-scaffolded project would register
-        // plugins with no file behind them and every `@id fx ...` / `speaker` /
-        // `say` / `choice` statement would fail with no warning from the loader.
-        // Their `load ember.*` / `load campfire.*` library bundles are staged
-        // separately, the same way `newbaru-reactive-state`'s are.
-        "Back-end/Transpiler/Plugins/ember/plugin.js",
-        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/ember/plugin.js"),
-    ),
-    (
-        "Back-end/Transpiler/Plugins/campfire/plugin.js",
-        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/campfire/plugin.js"),
-    ),
     // Each default-bundled plugin's own manifest and browser-side library
     // bundles. `plugin_frontend_patch.rs` resolves `load <plugin>.<library>`
     // (and `@useLib`) by reading `Plugins/<plugin>/newbaru.json` and copying the
     // declared files into `Front-end/Transpiler-Plugins/<plugin>/`. Without
     // these, only `plugin.js` existed, so the statements compiled but
-    // `Ember`, `Campfire` and `NEWBARU.reactive` were never defined on a served
+    // `Animations` and `NEWBARU.reactive` were never defined on a served
     // page. Declared in newbaru.json's `libraries`; see the
     // `every_declared_library_is_bundled` test below.
-    (
-        "Back-end/Transpiler/Plugins/ember/newbaru.json",
-        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/ember/newbaru.json"),
-    ),
-    (
-        "Back-end/Transpiler/Plugins/ember/ember-core.js",
-        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/ember/ember-core.js"),
-    ),
-    (
-        "Back-end/Transpiler/Plugins/ember/ember-easings.js",
-        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/ember/ember-easings.js"),
-    ),
-    (
-        "Back-end/Transpiler/Plugins/ember/ember-presets.js",
-        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/ember/ember-presets.js"),
-    ),
-    (
-        "Back-end/Transpiler/Plugins/ember/ember-sequences.js",
-        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/ember/ember-sequences.js"),
-    ),
-    (
-        "Back-end/Transpiler/Plugins/campfire/newbaru.json",
-        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/campfire/newbaru.json"),
-    ),
-    (
-        "Back-end/Transpiler/Plugins/campfire/campfire-core.js",
-        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/campfire/campfire-core.js"),
-    ),
-    (
-        "Back-end/Transpiler/Plugins/campfire/campfire-ui.js",
-        include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/campfire/campfire-ui.js"),
-    ),
     (
         "Back-end/Transpiler/Plugins/newbaru-reactive-state/newbaru.json",
         include_str!("templates/newbaru-runtime/Back-end/Transpiler/Plugins/newbaru-reactive-state/newbaru.json"),
@@ -498,7 +471,7 @@ mod tests {
                 checked += 1;
             }
         }
-        assert!(checked >= 9, "expected ember + campfire + reactive-state libraries, saw {checked}");
+        assert!(checked >= 7, "expected animations + reactive-state libraries, saw {checked}");
     }
 
     #[test]

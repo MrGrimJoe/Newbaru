@@ -124,7 +124,7 @@ async function test(name, fn) {
     h.w.Backdrop._importModule = async (p) => { got = { url: p }; return { default: (canvas, host) => { got.canvas = canvas; got.host = host; return () => {}; } }; };
     start(h, scene('background from "bg.rz"'));
     await new Promise((r) => setTimeout(r, 10));
-    assert.strictEqual(got.url, "http://localhost:3000/__cdrca/bg/bg.rz.js", "the compiled program is requested relative to the PAGE");
+    assert.strictEqual(got.url, "http://localhost:3000/__newbaru/bg/bg.rz.js", "the compiled program is requested relative to the PAGE");
     assert.strictEqual(got.host, h.w.document.body);
     assert.strictEqual(got.canvas.style.position, "fixed");
   });
@@ -135,7 +135,7 @@ async function test(name, fn) {
     h.w.Backdrop._importModule = async (p) => { got = { url: p }; return { default: (canvas, host) => { got.host = host; } }; };
     start(h, scene('background hero from "src/bg.rz"'));
     await new Promise((r) => setTimeout(r, 10));
-    assert.strictEqual(got.url, "http://localhost:3000/__cdrca/bg/src/bg.rz.js");
+    assert.strictEqual(got.url, "http://localhost:3000/__newbaru/bg/src/bg.rz.js");
     assert.strictEqual(got.host, h.w.document.getElementById("hero"));
   });
 
@@ -174,7 +174,7 @@ async function test(name, fn) {
     h.w.Backdrop._importModule = async (p) => { got = { url: p }; return { default: (canvas, host) => { got.canvas = canvas; got.host = host; return () => {}; } }; };
     start(h, scene('@page backdrop "bg.rz"'));
     await new Promise((r) => setTimeout(r, 10));
-    assert.strictEqual(got.url, "http://localhost:3000/__cdrca/bg/bg.rz.js");
+    assert.strictEqual(got.url, "http://localhost:3000/__newbaru/bg/bg.rz.js");
     assert.strictEqual(got.host, h.w.document.body);
     assert.strictEqual(got.canvas.style.position, "fixed");
   });
@@ -185,7 +185,7 @@ async function test(name, fn) {
     h.w.Backdrop._importModule = async (p) => { got = { url: p }; return { default: (canvas, host) => { got.host = host; } }; };
     start(h, scene('@hero backdrop "src/bg.rz"'));
     await new Promise((r) => setTimeout(r, 10));
-    assert.strictEqual(got.url, "http://localhost:3000/__cdrca/bg/src/bg.rz.js");
+    assert.strictEqual(got.url, "http://localhost:3000/__newbaru/bg/src/bg.rz.js");
     assert.strictEqual(got.host, h.w.document.getElementById("hero"));
   });
 

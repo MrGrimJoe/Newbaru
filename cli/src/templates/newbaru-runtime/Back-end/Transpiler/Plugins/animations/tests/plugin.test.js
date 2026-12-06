@@ -143,7 +143,7 @@ test("background: everything old still reaches its own case, and unrelated state
   assert.strictEqual(parseFrom("use TestProp() as thing\n").type, "PROP_USE");
   assert.strictEqual(parseFrom("state count = 0\n"), undefined);
   assert.strictEqual(parseFrom("fx hero bounce\n"), undefined, "ember's verb is not ours");
-  assert.strictEqual(parseFrom("say aria \"hi\"\n"), undefined, "campfire's verb is not ours");
+  assert.strictEqual(parseFrom("say aria \"hi\"\n"), undefined, "`say` is not an animations verb");
 });
 
 test("dispatcher: a higher-priority plugin's node is never overridden", () => {

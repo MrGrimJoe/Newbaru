@@ -93,7 +93,7 @@ before `</body>`. You can control that:
    The scaffolded page already has one.
 2. **Your own program tag.** If your page has `<script src="/src/main.rz.js"></script>`,
    the runtime is added just before it and no second program is added.
-3. **Do it yourself.** A page that already loads scripts from `/__cdrca/rt/…` isn't given the runtime a second time (it still gets its program, unless it names one).
+3. **Do it yourself.** A page that already loads scripts from `/__newbaru/rt/…` isn't given the runtime a second time (it still gets its program, unless it names one).
 
 Load your program at the end of the page. It looks up elements by id, so they have to exist first.
 
@@ -120,7 +120,7 @@ background from "src/stars.rz"     stars.rz's scene, behind the whole page
 background hero from "src/stars.rz"
 ```
 
-The browser loads the other file as `/__cdrca/bg/src/stars.rz.js` — an ES module that draws
+The browser loads the other file as `/__newbaru/bg/src/stars.rz.js` — an ES module that draws
 into a canvas it is handed. It runs in its own scope, so two backgrounds can use the same names
 without clashing. See [ANIMATIONS-SYNTAX.md](./ANIMATIONS-SYNTAX.md) for the details.
 

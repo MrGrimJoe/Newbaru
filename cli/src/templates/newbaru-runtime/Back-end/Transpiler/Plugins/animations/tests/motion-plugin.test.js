@@ -1,11 +1,11 @@
-const { test, report, assert } = require("./harness");
-const { defaultTokenizer } = require("cdrca/Back-end/Transpiler/Tokenizer.js");
+const { test, report, assert } = require("./motion-harness");
+const { defaultTokenizer } = require("../../../Tokenizer.js");
 const plugin = require("../plugin.js");
-const { emberCustomRule } = plugin.__internals;
+const { motionCustomRule } = plugin.__internals;
 
 function parseFrom(source) {
   const tokens = defaultTokenizer(source);
-  return emberCustomRule(undefined, { tokens, pos: 0, token: tokens[0] });
+  return motionCustomRule(undefined, { tokens, pos: 0, token: tokens[0] });
 }
 
 function code(source) {
@@ -16,39 +16,39 @@ function code(source) {
 }
 
 test("fx: preset only, no modifiers, no params", () => {
-  assert.strictEqual(code("fx heroCard bounce\n"), 'Ember.play("heroCard", "bounce", [], undefined);');
+  assert.strictEqual(code("fx heroCard bounce\n"), 'Animations.play("heroCard", "bounce", [], undefined);');
 });
 
 test("fx: one modifier", () => {
   assert.strictEqual(
     code("fx heroCard bounce.elastic\n"),
-    'Ember.play("heroCard", "bounce", ["elastic"], undefined);'
+    'Animations.play("heroCard", "bounce", ["elastic"], undefined);'
   );
 });
 
 test("fx: multiple modifiers", () => {
   assert.strictEqual(
     code("fx title shake.strong.decay\n"),
-    'Ember.play("title", "shake", ["strong","decay"], undefined);'
+    'Animations.play("title", "shake", ["strong","decay"], undefined);'
   );
 });
 
 test("fx: 'with' a plain number", () => {
   assert.strictEqual(
     code("fx title shake.strong with 400\n"),
-    'Ember.play("title", "shake", ["strong"], (400));'
+    'Animations.play("title", "shake", ["strong"], (400));'
   );
 });
 
 test("fx: 'with' an object literal — real tokenizer splits every punctuation char into its own token, readRawUntilNewline must still reassemble valid JS", () => {
   assert.strictEqual(
     code("fx box slideUp with { distance: 40 }\n"),
-    'Ember.play("box", "slideUp", [], ({distance:40}));'
+    'Animations.play("box", "slideUp", [], ({distance:40}));'
   );
 });
 
 test("fx: single-character element id (tokenizer .type-corruption edge case, same class of bug found building campfire)", () => {
-  assert.strictEqual(code("fx x bounce\n"), 'Ember.play("x", "bounce", [], undefined);');
+  assert.strictEqual(code("fx x bounce\n"), 'Animations.play("x", "bounce", [], undefined);');
 });
 
 test("fx: missing element id throws", () => {
@@ -75,13 +75,13 @@ test("dispatcher: unrelated statement is declined, not consumed", () => {
 test("dispatcher: a higher-priority plugin's node is never overridden", () => {
   const tokens = defaultTokenizer("fx heroCard bounce\n");
   const alreadyClaimed = { type: "JS_BLOCK", prams: { code: "/* someone else's */" }, newPosition: 3 };
-  assert.strictEqual(emberCustomRule(alreadyClaimed, { tokens, pos: 0, token: tokens[0] }), undefined);
+  assert.strictEqual(motionCustomRule(alreadyClaimed, { tokens, pos: 0, token: tokens[0] }), undefined);
 });
 
 test("newPosition lands right at the trailing newline (same convention every other plugin in this ecosystem uses)", () => {
   const src = "fx heroCard bounce.elastic\nfx title shake\n";
   const tokens = defaultTokenizer(src);
-  const result = emberCustomRule(undefined, { tokens, pos: 0, token: tokens[0] });
+  const result = motionCustomRule(undefined, { tokens, pos: 0, token: tokens[0] });
   const rest = tokens.slice(result.newPosition).filter((t) => t.value !== "\n");
   assert.strictEqual(rest[0].value, "fx");
 });

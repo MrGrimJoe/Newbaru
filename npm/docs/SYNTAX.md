@@ -22,7 +22,7 @@ example elsewhere on this page.
 
 ```syntax
 // setup
-require quark, ember, newbaru-reactive-state, animations, campfire
+require quark, newbaru-reactive-state, animations
 load quark.components
 import "story.rz"
 
@@ -88,7 +88,7 @@ quark.family = soft
 
 | Write | Meaning |
 |---|---|
-| `require quark, ember` | Load plugins this file uses |
+| `require quark, animations` | Load plugins this file uses |
 | `load quark.components` | Stage a library's `<script>` tag |
 | `import "story.rz"` | Bring in another file's scenes |
 | `js { … }` | An escape hatch for raw JavaScript |
@@ -207,11 +207,10 @@ sequential steps.
 project, relative to the project root, compiled separately into its own program. Needs a project
 that owns its page (`nbaru create app`) — see `docs/guides/PROJECT-LAYOUT.md`.
 
-## Motion: `fx` (ember)
+## Motion: `fx` (animations)
 
-> ember is shipped as a separate, standalone plugin package — not part of this repo — so its
-> examples aren't compiled by this repo's own doc checker. They're verified in that package's own
-> test suite instead (`verification/ember-campfire.test.js`).
+> `fx` is part of the `animations` plugin. Its
+> examples are checked by the animations test suite. See [guides/MOTION.md](./guides/MOTION.md).
 
 ```syntax
 @id fx <preset> [modifier…] [distance=<px>] [duration=<duration>]
@@ -226,32 +225,6 @@ Presets: `bounce shake fade-in fade-out slide-up slide-down spin pulse`. The fir
 is always the preset. Modifiers include easings (`linear smooth back elastic bounce`) and
 per-preset intensity words (`subtle strong double`).
 
-## Dialogue: `speaker`, `say`, `choice` (campfire)
-
-> campfire is also shipped as a separate, standalone plugin package — see the note above.
-
-```syntax
-speaker <id> name="<Display Name>" color=<color>
-say <id> "<line>" [wait=<duration>]
-choice <id> "<prompt>" {
-  option "<label>" signal=<name>
-  option "<label>" signal=<name>
-}
-```
-
-```syntax
-speaker aria name="Aria" color=#ffcc66
-say aria "Didn't think anyone else knew this spot."
-say aria "Well. Sit, if you want." wait=2000ms
-choice aria "How do you answer?" {
-  option "Thanks — mind if I stay?" signal=stayFriendly
-  option "I was just leaving."       signal=leaveCold
-}
-```
-
-`say`/`choice` run in source order (dialogue order is the meaning); everything else on this page
-is unordered.
-
 ## Plugin settings
 
 ```txt
@@ -264,9 +237,9 @@ Only `quark.family` exists today (`structured`, `soft`, `bold`).
 
 `src/main.rz`:
 ```syntax
-require quark, ember, newbaru-reactive-state, animations
+require quark, newbaru-reactive-state, animations
 load quark.components
-load ember.presets
+load animations.presets
 load newbaru-reactive-state.store
 
 quark.family = structured

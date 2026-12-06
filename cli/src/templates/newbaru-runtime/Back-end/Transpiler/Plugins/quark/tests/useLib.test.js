@@ -47,7 +47,7 @@ test("useLib: a single-word non-quark plugin name is accepted without validation
   // quarkCustomRule only validates bundle names when pluginName === "quark"
   // — a different plugin's own plugin.js is responsible for validating
   // its own libraries.
-  assert.strictEqual(code("@useLib ember.presets\n"), 'Quark.__declareLib("ember", "presets");');
+  assert.strictEqual(code("@useLib animations.presets\n"), 'Quark.__declareLib("animations", "presets");');
 });
 
 // ---- @useLib, hyphenated plugin names (the regression) --------------------

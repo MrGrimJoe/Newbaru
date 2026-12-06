@@ -84,7 +84,7 @@ test("element rule: one-letter ids and names are ordinary names", () => {
 
 test("directives: require / load / import / js", () => {
   assert.strictEqual(desugar("require quark\n"), "@requires quark\n");
-  assert.strictEqual(desugar("require quark, ember\n"), "@requires quark, ember\n");
+  assert.strictEqual(desugar("require quark, animations\n"), "@requires quark, animations\n");
   assert.strictEqual(desugar("load quark.components\n"), "@useLib quark.components\n");
   assert.strictEqual(desugar('import "story.rz"\n'), '@AddImport "story.rz"\n');
   assert.strictEqual(desugar("js { console.log(1); }\n"), "JS { console.log(1); }\n");
@@ -350,7 +350,6 @@ test("registry: the base grammar registers exactly today's rules, in today's ord
       { name: "directive", owner: "base" },
       { name: "animationsDeclaration", owner: "base" },
       { name: "settingStatement", owner: "base" },
-      { name: "campfireStatement", owner: "base" },
     ],
     guard: [{ name: "rejectLegacySyntax", owner: "base" }],
     declarations: [],

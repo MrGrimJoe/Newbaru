@@ -118,7 +118,7 @@ const BASIC = () => ({
 
   await test("inject: goes before </body> by default, and the entry program follows the runtime", () => {
     const out = S.injectRuntime(PAGE, { entry: "src/main.rz" });
-    const i = out.indexOf("/__cdrca/rt/three.js"), j = out.indexOf('src="/src/main.rz.js"'), k = out.indexOf("</body>");
+    const i = out.indexOf("/__newbaru/rt/three.js"), j = out.indexOf('src="/src/main.rz.js"'), k = out.indexOf("</body>");
     assert.ok(i > 0 && i < j && j < k, [i, j, k].join(","));
   });
 
@@ -151,10 +151,10 @@ const BASIC = () => ({
     const out = S.injectRuntime(starter, { entry: "src/main.rz" });
     assert.ok(!out.includes("<!-- newbaru:runtime -->"), "marker replaced");
     assert.strictEqual((out.match(/src="\/src\/main\.rz\.js"/g) || []).length, 1, "the program is added exactly once");
-    assert.ok(out.indexOf("/__cdrca/rt/three.js") < out.indexOf("/src/main.rz.js"));
+    assert.ok(out.indexOf("/__newbaru/rt/three.js") < out.indexOf("/src/main.rz.js"));
     // no comment left open or closed twice: strip comments and look for a stray terminator
     assert.ok(!out.replace(/<!--[\s\S]*?-->/g, "").includes("-->"), "a stray --> would show up as page text");
-    assert.ok(out.indexOf("<canvas") !== -1 && out.indexOf("<canvas") < out.indexOf("/__cdrca/rt/three.js"), "the canvas exists before the scripts that draw into it");
+    assert.ok(out.indexOf("<canvas") !== -1 && out.indexOf("<canvas") < out.indexOf("/__newbaru/rt/three.js"), "the canvas exists before the scripts that draw into it");
   });
 
   // ---------------------------------------------------------------- HTTP
@@ -166,7 +166,7 @@ const BASIC = () => ({
     assert.strictEqual(r.status, 200);
     assert.match(r.type, /text\/html/);
     assert.match(r.text, /id="hero"/);
-    assert.match(r.text, /\/__cdrca\/rt\/three\.js/);
+    assert.match(r.text, /\/__newbaru\/rt\/three\.js/);
     assert.match(r.text, /<script src="\/src\/main\.rz\.js"><\/script>/);
     assert.strictEqual(r.headers.get("cache-control"), "no-store");
   });
@@ -190,14 +190,14 @@ const BASIC = () => ({
   });
 
   await test("http: the runtime's own scripts are served; escaping the Front-end folder is not possible", async () => {
-    assert.strictEqual((await get(A.base, "/__cdrca/rt/three.js")).status, 200);
-    assert.strictEqual((await get(A.base, "/__cdrca/rt/Renderer.js")).status, 200);
+    assert.strictEqual((await get(A.base, "/__newbaru/rt/three.js")).status, 200);
+    assert.strictEqual((await get(A.base, "/__newbaru/rt/Renderer.js")).status, 200);
     // `..%2f` survives URL normalisation (only a real '/' is a path separator to
     // the URL parser) and the server then decodes it to `../`. One level up from
     // Front-end/ is the runtime's own package.json, which exists — so an
     // unguarded server would really serve it. (Payloads that land on nothing
     // would pass even with no guard at all.)
-    for (const evil of ["/__cdrca/rt/..%2fpackage.json", "/__cdrca/rt/..%2f..%2fproject-server.js", "/__cdrca/rt/%2e%2e%2fpackage.json", "/__cdrca/rt/..%5cpackage.json", "/__cdrca/rt/%2e%2e/%2e%2e/package.json", "/__cdrca/rt/../../package.json"]) {
+    for (const evil of ["/__newbaru/rt/..%2fpackage.json", "/__newbaru/rt/..%2f..%2fproject-server.js", "/__newbaru/rt/%2e%2e%2fpackage.json", "/__newbaru/rt/..%5cpackage.json", "/__newbaru/rt/%2e%2e/%2e%2e/package.json", "/__newbaru/rt/../../package.json"]) {
       const r = await get(A.base, evil);
       assert.strictEqual(r.status, 404, evil);
       assert.ok(!r.text.includes('"name"'), "must not leak " + evil);
@@ -278,8 +278,8 @@ const BASIC = () => ({
     "src/plain.rz": "// no scene here\n",
   }));
 
-  await test("background: /__cdrca/bg/<file>.rz.js is an ES module that takes (canvas, host)", async () => {
-    const r = await get(B.base, "/__cdrca/bg/src/backgrounds/stars.rz.js");
+  await test("background: /__newbaru/bg/<file>.rz.js is an ES module that takes (canvas, host)", async () => {
+    const r = await get(B.base, "/__newbaru/bg/src/backgrounds/stars.rz.js");
     assert.strictEqual(r.status, 200);
     assert.match(r.type, /javascript/);
     assert.match(r.text, /export default function \(__canvas, __host\)/);
@@ -303,12 +303,12 @@ const BASIC = () => ({
   });
 
   await test("background: a missing file, a file with no scene, and a mistake each give a visible, specific error", async () => {
-    const miss = await get(B.base, "/__cdrca/bg/src/nothing.rz.js");
+    const miss = await get(B.base, "/__newbaru/bg/src/nothing.rz.js");
     assert.match(miss.text, /no such file: src\/nothing\.rz/);
     assert.match(miss.text, /relative to the project folder/);
     assert.match(miss.text, /export default function \(\) \{\}/, "still a valid module, so import() doesn't fail");
     // A file with no scene at all compiles to a valid, empty animation — not an error.
-    const plain = await get(B.base, "/__cdrca/bg/src/plain.rz.js");
+    const plain = await get(B.base, "/__newbaru/bg/src/plain.rz.js");
     assert.match(plain.text, /export default function \(__canvas, __host\)/);
     assert.ok(!/data-newbaru-error/.test(plain.text));
     // The wrapper refuses compiled output whose shape it doesn't recognise, with a message that says why.
@@ -317,7 +317,7 @@ const BASIC = () => ({
 
   await test("background: only .rz files, and only inside the project", async () => {
     fs.writeFileSync(path.join(os.tmpdir(), "newbaru-outside.rz"), scene("Outside", CUBE("cubeOutside")));
-    for (const p of ["/__cdrca/bg/src/backgrounds/stars.js", "/__cdrca/bg/..%2fnewbaru.json", "/__cdrca/bg/../../etc/passwd.rz.js", "/__cdrca/bg/", "/__cdrca/bg/..%2f..%2f" + path.basename(os.tmpdir()) + "%2fnewbaru-outside.rz.js", "/..%2fnewbaru-outside.rz.js"]) {
+    for (const p of ["/__newbaru/bg/src/backgrounds/stars.js", "/__newbaru/bg/..%2fnewbaru.json", "/__newbaru/bg/../../etc/passwd.rz.js", "/__newbaru/bg/", "/__newbaru/bg/..%2f..%2f" + path.basename(os.tmpdir()) + "%2fnewbaru-outside.rz.js", "/..%2fnewbaru-outside.rz.js"]) {
       const r = await get(B.base, p);
       assert.ok(r.status === 404 || /no such file/.test(r.text), p + " -> " + r.status);
       assert.ok(!r.text.includes("root:") && !r.text.includes("cubeOutside"), p);
@@ -378,7 +378,7 @@ const BASIC = () => ({
     const S2 = await serve(project(BASIC()));
     const page = await loadPage(S2.base, "/");
     const order = page.scripts;
-    assert.ok(order.indexOf("/__cdrca/rt/three.js") < order.indexOf("/__cdrca/rt/Renderer.js"));
+    assert.ok(order.indexOf("/__newbaru/rt/three.js") < order.indexOf("/__newbaru/rt/Renderer.js"));
     assert.strictEqual(order[order.length - 1], "/src/main.rz.js", "the program runs last");
     const hero = page.w.document.getElementById("hero");
     assert.strictEqual(hero.getAttribute("data-quark-component"), "card", "Quark styled the element");
@@ -515,6 +515,46 @@ const BASIC = () => ({
     assert.strictEqual(r.status, 500);
     assert.match(r.text, /page '\/' points at 'public\/index\.html', which can't be read/);
     await S2.close();
+  });
+
+  // ---- three.js is only loaded by pages whose program needs it
+  const COUNTER = "require newbaru-reactive-state\nstate count = 0\n@label bind.text = count\n";
+  const hasThree = (html) => /three\.js|Renderer\.js/.test(html);
+
+  await test("a program with no scene compiles to just its own statements (no 3D bootstrap)", async () => {
+    const root = project({ "src/main.rz": COUNTER });
+    const text = S.compileProgram(root, "src/main.rz", { lean: true });
+    assert.ok(!/ObjectAnimationSystem_INS|OAS_OBJ|THREE/.test(text), "no scene bootstrap in a scene-less program");
+    assert.ok(/count/.test(text), "its own statements are still there");
+  });
+
+  await test("a page with a scene-less program does not load three.js or the renderer", async () => {
+    const root = project({ "src/main.rz": COUNTER });
+    const out = S.injectRuntime(PAGE, { entry: "src/main.rz", root });
+    assert.ok(!hasThree(out), "three.js/Renderer.js must not be injected");
+    assert.ok(out.includes("quark-core.js"), "the rest of the runtime still is");
+  });
+
+  await test("a page whose program draws a scene still loads three.js and the renderer", async () => {
+    const root = project({ "src/main.rz": scene("Main", CUBE("c")) });
+    const out = S.injectRuntime(PAGE, { entry: "src/main.rz", root });
+    assert.ok(out.includes("three.js") && out.includes("Renderer.js"));
+  });
+
+  await test("a page that attaches a backdrop still loads three.js and the renderer", async () => {
+    const root = project({
+      "src/main.rz": 'background from "bg.rz"\n',
+      "src/bg.rz": scene("Bg", CUBE("b")),
+    });
+    const out = S.injectRuntime(PAGE, { entry: "src/main.rz", root });
+    assert.ok(out.includes("three.js") && out.includes("Renderer.js"), "backdrop pages need the engine");
+  });
+
+  await test("when the program can't be compiled the full runtime is kept (old behaviour)", async () => {
+    const root = project({ "src/main.rz": "this is ( not valid\n" });
+    const a = S.injectRuntime(PAGE, { entry: "src/missing.rz", root });
+    assert.ok(a.includes("three.js"));
+    assert.ok(S.injectRuntime(PAGE, { entry: "src/main.rz" }).includes("three.js"), "no root => full runtime");
   });
 
   console.log(`\n${passed} passed, ${failed} failed`);

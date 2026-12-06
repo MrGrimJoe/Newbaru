@@ -159,7 +159,7 @@
   // for `<projectRelativePath>` (a .rz file). Kept here, not in the
   // plugin, so the compiled program carries only the project path.
   function programUrl(projectRelativePath) {
-    return resolveAgainstPage("__cdrca/bg/" + projectRelativePath + ".js");
+    return resolveAgainstPage("__newbaru/bg/" + projectRelativePath + ".js");
   }
 
   function attach(targetId, modulePath) {

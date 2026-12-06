@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.1-beta.2 (beta)
 
 - Pages whose program defines no scene (and attaches no backdrop) no longer load three.js or
   the renderer, and their compiled program no longer includes an empty scene bootstrap.

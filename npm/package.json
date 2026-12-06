@@ -1,6 +1,6 @@
 {
   "name": "newbaru",
-  "version": "0.3.1-beta.1",
+  "version": "0.3.1-beta.2",
   "description": "BETA. CLI wrapper for the Newbaru language tooling -- downloads the prebuilt nbaru binary from GitHub Releases on install. Windows and Linux.",
   "license": "SEE LICENSE IN LICENSE.md",
   "author": {

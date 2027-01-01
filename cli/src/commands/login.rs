@@ -3,34 +3,19 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 use uuid::Uuid;
 
-/// `nbaru login` — opens the browser to the registry's GitHub OAuth entry
-/// point with a redirect back to a local ephemeral port, then reads the
-/// token off that callback and stores it via Windows Credential Manager.
-///
-/// Uses a random `state` value to protect against token injection: without
-/// this, ANY connection to the ephemeral port (not just the real GitHub
-/// OAuth redirect for this specific login attempt) could hand the CLI an
-/// attacker-supplied token. The state is generated before the browser opens,
-/// sent as part of the auth URL, and checked for an EXACT match on the
-/// callback before a token is ever accepted or stored.
-///
-/// NOTE — registry interop not yet confirmed: this assumes the registry's
-/// GET /api/auth/github/callback accepts `redirect_port` AND `state` in the
-/// initial request, and that its redirect back to the local listener
-/// includes BOTH `token` and the same `state` value. This has not been
-/// confirmed against what the registry team actually implements — coordinate
-/// exact param names/shape with them before relying on this in production.
-/// If the registry's actual contract differs, update `auth_url` and the
-/// query-parsing below to match.
+/// `nbaru login` opens the site's authorize page, which sends a token back to a
+/// one-off local port. The random `state` must match, so nothing else that hits
+/// the port can hand the CLI a token.
 pub fn run() -> Result<()> {
     let listener = TcpListener::bind("127.0.0.1:0").context("binding local callback listener")?;
     let port = listener.local_addr()?.port();
     let state = Uuid::new_v4().to_string();
 
     let auth_url = format!(
-        "https://registry.cdrca.dev/api/auth/github/callback?redirect_port={port}&state={state}"
+        "{}/newbaru/cli?redirect_port={port}&state={state}",
+        crate::registry::site_url()
     );
-    println!("Opening browser to log in via GitHub...");
+    println!("Opening browser to log in...");
     println!("If it doesn't open automatically, visit:\n  {auth_url}\n");
     let _ = open_browser(&auth_url);
 
@@ -105,7 +90,7 @@ pub fn logout() -> Result<()> {
 fn open_browser(url: &str) -> Result<()> {
     #[cfg(windows)]
     {
-        std::process::Command::new("cmd").args(["/C", "start", "", url]).spawn()?;
+        std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn()?;
     }
     #[cfg(not(windows))]
     {

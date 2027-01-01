@@ -7,7 +7,6 @@ use std::path::Path;
 use std::process::Command as Proc;
 use std::time::Duration;
 
-const REGISTRY_BASE_URL: &str = "https://registry.cdrca.dev";
 
 enum Status {
     Ok,
@@ -125,22 +124,23 @@ pub async fn run(cwd: &Path) -> anyhow::Result<()> {
     }
 
     // --- registry reachability ------------------------------------------
+    let registry_url = format!("{}/search", crate::registry::base_url());
     match reqwest::Client::builder()
         .timeout(Duration::from_secs(5))
         .build()
     {
-        Ok(client) => match client.get(REGISTRY_BASE_URL).send().await {
+        Ok(client) => match client.get(&registry_url).send().await {
             Ok(resp) => {
                 report(
                     Status::Ok,
-                    format!("Registry reachable at {REGISTRY_BASE_URL} (HTTP {}).", resp.status()),
+                    format!("Registry reachable at {registry_url} (HTTP {}).", resp.status()),
                 );
             }
             Err(e) => {
                 warnings_or_failures += report(
                     Status::Warn,
                     format!(
-                        "Could not reach the registry at {REGISTRY_BASE_URL}: {e}. \
+                        "Could not reach the registry at {registry_url}: {e}. \
                          Note this base URL is still a placeholder pending the real \
                          deployed address (see registry.rs) — this may not mean \
                          anything is broken on your end."

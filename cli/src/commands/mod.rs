@@ -8,5 +8,6 @@ pub mod login;
 pub mod misc;
 pub mod pack;
 pub mod publish;
+pub mod release;
 pub mod run;
 pub mod library;

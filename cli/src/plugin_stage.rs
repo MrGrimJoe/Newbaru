@@ -148,17 +148,19 @@ pub fn stage_plugin(
         .iter()
         .any(|e| e.get("name").and_then(Value::as_str) == Some(manifest.name.as_str()));
 
-    if !already_present {
-        entries.push(json!({
-            "name": manifest.name,
-            "path": format!("{}/plugin.js", manifest.name),
-            "uses": manifest.uses,
-            "permissions": manifest.permissions,
-        }));
-        let raw = serde_json::to_string_pretty(&entries)?;
-        std::fs::write(&plugins_json_path, raw)
-            .with_context(|| format!("writing {}", plugins_json_path.display()))?;
-    }
+    // Replace an existing entry so an update's new hooks and permissions
+    // (already confirmed by the user) take effect.
+    let entry = json!({
+        "name": manifest.name,
+        "path": format!("{}/plugin.js", manifest.name),
+        "uses": manifest.uses,
+        "permissions": manifest.permissions,
+    });
+    entries.retain(|e| e.get("name").and_then(Value::as_str) != Some(manifest.name.as_str()));
+    entries.push(entry);
+    let raw = serde_json::to_string_pretty(&entries)?;
+    std::fs::write(&plugins_json_path, raw)
+        .with_context(|| format!("writing {}", plugins_json_path.display()))?;
 
     if !plugin_system_present {
         return Ok(PluginStageOutcome::PluginSystemNotPresent);

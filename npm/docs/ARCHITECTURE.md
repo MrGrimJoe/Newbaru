@@ -365,10 +365,7 @@ the local port, not just the real GitHub redirect, could hand the CLI an
 attacker-supplied token). The token itself is stored via Windows
 Credential Manager (the `keyring` crate), not a plaintext file.
 
-**Note:** the exact registry-side contract for this flow
-(`redirect_port`/`state` param names, callback shape) is documented as
-an assumption pending confirmation in `cli/OAUTH-CONTRACT-TODO.md` — not
-yet verified against what the registry team actually implemented.
+`nbaru login` opens `<site>/newbaru/cli`, which returns a token and the same `state` to a local port.
 
 ## VS Code extension bundling
 

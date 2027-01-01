@@ -131,13 +131,10 @@ and should not be redesigned unilaterally:
 
 - **`newbaru.json`'s shape** ([docs/MANIFEST-SPEC.md](./MANIFEST-SPEC.md))
   — shared with the registry website team.
-- **The OAuth login callback shape** (`cli/OAUTH-CONTRACT-TODO.md`) —
-  still pending confirmation from the registry team as of this writing.
+- **The registry API**, served by the website repo (`functions/api/newbaru/`).
 
 ## Open items worth knowing before you dig in
 
-- `cli/OAUTH-CONTRACT-TODO.md` — login flow param names/shapes need
-  registry-side confirmation.
 - The server-ready-signal gap described in
   [docs/ARCHITECTURE.md](./ARCHITECTURE.md#the-remaining-open-gap-server-ready-signaling)
   — both the build pipeline and the extension's run button currently

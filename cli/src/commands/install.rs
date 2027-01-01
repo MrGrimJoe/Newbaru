@@ -23,8 +23,19 @@ use crate::store::Store;
 /// the registry — the counterpart to `nbaru export`/`nbaru pack`: what one
 /// project exports, another can install directly, no publish step needed.
 pub async fn run(spec: &str, project_root: &Path) -> Result<()> {
+    // A queue rather than recursion, so older toolchains can build this.
+    let mut queue = vec![spec.to_string()];
+    while let Some(next) = queue.pop() {
+        queue.extend(install_one(&next, project_root).await?);
+    }
+    Ok(())
+}
+
+/// Installs one package and returns the dependency specs still missing.
+async fn install_one(spec: &str, project_root: &Path) -> Result<Vec<String>> {
     if spec.ends_with(".ba") || spec.ends_with(".tar.gz") {
-        return install_local_archive(spec, project_root).await;
+        install_local_archive(spec, project_root).await?;
+        return Ok(Vec::new());
     }
 
     let (name, version_req) = match spec.split_once('@') {
@@ -37,7 +48,8 @@ pub async fn run(spec: &str, project_root: &Path) -> Result<()> {
     // directly and re-applies the port patch, rather than the registry flow
     // below (which is for ecosystem packages/plugins/apps only).
     if name == "newbaru" {
-        return reinstall_newbaru_runtime(project_root, version_req).await;
+        reinstall_newbaru_runtime(project_root, version_req).await?;
+        return Ok(Vec::new());
     }
 
     let client = RegistryClient::new(crate::auth::load_token()?);
@@ -47,9 +59,13 @@ pub async fn run(spec: &str, project_root: &Path) -> Result<()> {
         .package_info(name)
         .await
         .with_context(|| format!("looking up package '{name}'"))?;
-    let version = version_req.unwrap_or(&pkg_info.latest_version).to_string();
+    let version = pick_version(name, version_req, &pkg_info.latest_version, &pkg_info.versions)?;
 
     let version_info = client.version_info(name, &version).await?;
+
+    if let Some(message) = &version_info.deprecated {
+        eprintln!("warning: {name}@{version} is deprecated: {message}");
+    }
 
     // Security-relevant plugin confirmation prompt, before any download happens.
     if version_info.manifest.package_type == PackageType::Plugin {
@@ -134,7 +150,44 @@ pub async fn run(spec: &str, project_root: &Path) -> Result<()> {
     );
     lock.save(project_root)?;
 
-    Ok(())
+    // Saved to the lockfile first, so a dependency cycle ends here.
+    let lock = Lockfile::load_or_default(project_root)?;
+    let mut missing = Vec::new();
+    for (dep, constraint) in &version_info.manifest.dependencies {
+        let wanted = crate::resolve::parse_constraint(constraint)?;
+        let satisfied = lock
+            .packages
+            .get(dep)
+            .and_then(|l| semver::Version::parse(&l.version).ok())
+            .is_some_and(|v| wanted.matches(&v));
+        if !satisfied {
+            missing.push(format!("{dep}@{constraint}"));
+        }
+    }
+
+    Ok(missing)
+}
+
+/// No version: the latest. Exact version: that one, even if yanked. Range
+/// (`^1.2`, `>=2`): the newest listed (non-yanked) release that matches.
+fn pick_version(name: &str, wanted: Option<&str>, latest: &str, listed: &[String]) -> Result<String> {
+    let Some(wanted) = wanted else {
+        if latest.is_empty() {
+            bail!("every release of {name} has been yanked");
+        }
+        return Ok(latest.to_string());
+    };
+    if semver::Version::parse(wanted).is_ok() {
+        return Ok(wanted.to_string());
+    }
+    let req = crate::resolve::parse_constraint(wanted)?;
+    listed
+        .iter()
+        .filter_map(|v| semver::Version::parse(v).ok())
+        .filter(|v| req.matches(v))
+        .max()
+        .map(|v| v.to_string())
+        .with_context(|| format!("no release of {name} matches '{wanted}'"))
 }
 
 /// Installs directly from a local `.ba` archive (or a plain

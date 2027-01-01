@@ -70,8 +70,12 @@ pub async fn outdated(project_root: &Path, json: bool) -> Result<()> {
     let client = RegistryClient::new(crate::auth::load_token()?);
     let mut stale = Vec::new();
     for (name, locked) in &lock.packages {
+        // Side-loaded .ba installs have no registry entry to compare against.
+        if locked.resolved.starts_with("local:") {
+            continue;
+        }
         let info = client.package_info(name).await?;
-        if info.latest_version != locked.version {
+        if !info.latest_version.is_empty() && info.latest_version != locked.version {
             stale.push((name.clone(), locked.version.clone(), info.latest_version));
         }
     }

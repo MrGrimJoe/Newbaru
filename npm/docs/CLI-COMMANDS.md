@@ -23,9 +23,7 @@ nbaru login
 ```
 
 Token is stored via Windows Credential Manager, not a plaintext file. See
-[ARCHITECTURE.md](./ARCHITECTURE.md#authentication) for the full flow,
-and `cli/OAUTH-CONTRACT-TODO.md` for the exact wire contract with the
-registry that still needs sign-off.
+[ARCHITECTURE.md](./ARCHITECTURE.md#authentication) for the full flow.
 
 ## `nbaru logout`
 
@@ -408,3 +406,17 @@ nbaru library list                          # installed libraries and resources
 Releases live in the library store (`NEWBARU_LIBRARY_STORE`, default `<data dir>/Newbaru/libraries`); installs go
 to `newbaru_libraries/` and are recorded in `newbaru-libraries.lock.json`. Releasing changed content under an
 existing version, or changed resource content under an unchanged resource version, is refused.
+
+## Publishing and version management
+
+The registry is the MIB Works site. Point the CLI elsewhere with `NEWBARU_REGISTRY=<site origin>`.
+
+| Command | What it does |
+|---|---|
+| `nbaru login` | Authorize this terminal in the browser. |
+| `nbaru version [patch\|minor\|major\|x.y.z]` | Show or bump the version in `newbaru.json` / `newbaru-library.json`. |
+| `nbaru publish` | Pack the project and upload it. A published version can never be overwritten. |
+| `nbaru library publish` | Upload a library collection. |
+| `nbaru install name@^1.2` | Newest release in the range. Dependencies are installed too. |
+| `nbaru yank name@1.2.0 [--undo]` | Hide a version from new installs; exact installs still work. |
+| `nbaru deprecate name@1.2.0 "why"` | Warn on install; `""` clears it. |

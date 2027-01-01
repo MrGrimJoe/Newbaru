@@ -235,10 +235,6 @@ Full details in [extension/README.md](./extension/README.md).
 This is a working but early-stage tooling project, with a few things
 worth knowing before you dig in:
 
-- **The registry OAuth contract is unconfirmed.** `nbaru login`'s exact
-  callback param names/shape are documented as an assumption pending
-  sign-off from whoever maintains the registry site — see
-  `cli/OAUTH-CONTRACT-TODO.md`.
 - **No server-ready signal from Newbaru itself yet.** `nbaru run`'s
   Tauri build config and the VS Code run button both currently poll the
   port until it accepts a connection, rather than waiting for a real

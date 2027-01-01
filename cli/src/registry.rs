@@ -1,12 +1,36 @@
 //! HTTP client for the CDRCA registry API.
-//! This is the FIXED contract shared with the separate website team — do not
-//! add/rename endpoints here without confirming against their spec.
+//! The server side lives in the site repo: functions/api/newbaru/[[path]].ts.
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-const REGISTRY_BASE_URL: &str = "https://registry.cdrca.dev"; // placeholder — set to the real deployed URL
+/// The MIB Works site that hosts the registry. Override with `NEWBARU_REGISTRY`.
+const DEFAULT_SITE: &str = "https://mibworks.pages.dev";
+
+pub fn site_url() -> String {
+    std::env::var("NEWBARU_REGISTRY")
+        .ok()
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| DEFAULT_SITE.to_string())
+        .trim_end_matches('/')
+        .to_string()
+}
+
+pub fn base_url() -> String {
+    format!("{}/api/newbaru", site_url())
+}
+
+/// Turns an error status into the registry's own explanation.
+async fn checked(resp: reqwest::Response) -> Result<reqwest::Response> {
+    let status = resp.status();
+    if status.is_success() {
+        return Ok(resp);
+    }
+    let body: serde_json::Value = resp.json().await.unwrap_or_default();
+    let message = body["error"]["message"].as_str().unwrap_or("request failed");
+    anyhow::bail!("registry: {message} (HTTP {status})")
+}
 
 #[derive(Debug, Deserialize)]
 pub struct PackageInfo {
@@ -25,6 +49,8 @@ pub struct VersionInfo {
     /// Not in the original contract text but required for the transactional
     /// install's checksum step — flag with the registry team if genuinely absent.
     pub integrity: Option<String>,
+    #[serde(default)]
+    pub deprecated: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -47,7 +73,7 @@ impl RegistryClient {
     pub fn new(token: Option<String>) -> Self {
         Self {
             http: reqwest::Client::new(),
-            base_url: REGISTRY_BASE_URL.to_string(),
+            base_url: base_url(),
             token,
         }
     }
@@ -60,54 +86,70 @@ impl RegistryClient {
     }
 
     pub async fn search(&self, query: &str) -> Result<Vec<SearchResult>> {
-        let url = format!("{}/api/search", self.base_url);
+        let url = format!("{}/search", self.base_url);
         let resp = self
             .http
             .get(&url)
             .query(&[("q", query)])
             .send()
             .await
-            .context("GET /api/search failed")?
-            .error_for_status()
-            .context("registry returned an error for /api/search")?;
-        resp.json().await.context("parsing /api/search response")
+            .context("GET /search failed")?;
+        let resp = checked(resp).await?;
+        resp.json().await.context("parsing /search response")
+    }
+
+    /// Raw registry answer for a path under the API root.
+    pub async fn get_json(&self, path: &str) -> Result<serde_json::Value> {
+        let resp = self
+            .http
+            .get(format!("{}/{path}", self.base_url))
+            .send()
+            .await
+            .with_context(|| format!("GET {path} failed"))?;
+        checked(resp).await?.json().await.with_context(|| format!("parsing the response for {path}"))
+    }
+
+    /// `get_json` for ordinary packages: library collections have no package manifest.
+    async fn get_package<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<T> {
+        let value = self.get_json(path).await?;
+        if value["type"] == "collection" {
+            anyhow::bail!("this is a library collection: use 'nbaru library install <name>'");
+        }
+        serde_json::from_value(value).with_context(|| format!("parsing the response for {path}"))
     }
 
     pub async fn package_info(&self, name: &str) -> Result<PackageInfo> {
-        let url = format!("{}/api/packages/{}", self.base_url, name);
-        let resp = self
-            .http
-            .get(&url)
-            .send()
-            .await
-            .with_context(|| format!("GET /api/packages/{name} failed"))?
-            .error_for_status()
-            .with_context(|| format!("registry returned an error for package '{name}'"))?;
-        resp.json().await.context("parsing package info response")
+        self.get_package(&format!("packages/{name}")).await
     }
 
     pub async fn version_info(&self, name: &str, version: &str) -> Result<VersionInfo> {
-        let url = format!("{}/api/packages/{}/{}", self.base_url, name, version);
-        let resp = self
-            .http
-            .get(&url)
-            .send()
-            .await
-            .with_context(|| format!("GET /api/packages/{name}/{version} failed"))?
-            .error_for_status()
-            .with_context(|| format!("registry returned an error for {name}@{version}"))?;
-        resp.json().await.context("parsing version info response")
+        self.get_package(&format!("packages/{name}/{version}")).await
     }
 
-    pub async fn publish(&self, name: &str, manifest: &crate::manifest::Manifest) -> Result<()> {
-        let url = format!("{}/api/packages/{}/releases", self.base_url, name);
-        self.authed(self.http.post(&url))
-            .json(manifest)
+    /// Uploads a release. `body` is `{ manifest, archive (base64), readme, collection? }`.
+    /// Returns the release status ("live", or "pending" for unsandboxed plugins).
+    pub async fn publish(&self, name: &str, body: &serde_json::Value) -> Result<String> {
+        let url = format!("{}/packages/{}/releases", self.base_url, name);
+        let resp = self
+            .authed(self.http.post(&url))
+            .json(body)
             .send()
             .await
-            .with_context(|| format!("POST /api/packages/{name}/releases failed"))?
-            .error_for_status()
-            .context("registry rejected the publish request — check you're logged in (cdrca login)")?;
+            .context("uploading the release failed")?;
+        let out: serde_json::Value = checked(resp).await?.json().await?;
+        Ok(out["status"].as_str().unwrap_or("live").to_string())
+    }
+
+    /// Yank, restore or deprecate one of your releases.
+    pub async fn manage(&self, name: &str, version: &str, body: &serde_json::Value) -> Result<()> {
+        let url = format!("{}/packages/{}/{}", self.base_url, name, version);
+        let resp = self
+            .authed(self.http.patch(&url))
+            .json(body)
+            .send()
+            .await
+            .context("updating the release failed")?;
+        checked(resp).await?;
         Ok(())
     }
 
@@ -134,12 +176,6 @@ impl RegistryClient {
         }
         Ok(())
     }
-}
-
-/// Placeholder used until the login flow is wired to a real HTTP callback server.
-#[derive(Debug, Deserialize, Serialize)]
-pub struct AuthCallbackResponse {
-    pub token: String,
 }
 
 pub type DependencyMap = HashMap<String, String>;

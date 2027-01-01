@@ -1,3 +1,9 @@
+## 0.3.2-beta.1 (beta) - the registry is real
+
+- The registry is the MIB Works site: `nbaru login`, `publish`, `search`, `install` and `library publish/install` work against it.
+- Version management: `nbaru version`, `yank`, `deprecate`; range installs; dependencies are installed.
+- Fixed: on Windows the login link was cut at `&`; updating a plugin kept its old hooks and permissions.
+
 ## 0.3.1-beta.2 (beta)
 
 - Pages whose program defines no scene (and attaches no backdrop) no longer load three.js or

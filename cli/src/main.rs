@@ -34,7 +34,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Log in via GitHub OAuth (stores token in Windows Credential Manager)
+    /// Log in through the website (token is stored in Windows Credential Manager)
     Login,
     /// Log out and clear the stored token
     Logout,
@@ -60,8 +60,18 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// Validate newbaru.json and publish a new release
+    /// Validate newbaru.json, pack the project and publish a new release
     Publish,
+    /// Show or bump this project's version: nbaru version [patch|minor|major|x.y.z]
+    Version { bump: Option<String> },
+    /// Hide a published version from new installs: nbaru yank <name>@<version> [--undo]
+    Yank {
+        spec: String,
+        #[arg(long)]
+        undo: bool,
+    },
+    /// Warn people installing a version: nbaru deprecate <name>@<version> "message" ("" clears it)
+    Deprecate { spec: String, message: String },
     /// Scaffold a new project
     Create {
         #[command(subcommand)]
@@ -117,6 +127,8 @@ enum LibraryCmd {
     Validate,
     /// Publish the current directory as an immutable library release (local store)
     Release,
+    /// Release locally, then upload this library to the registry
+    Publish,
     /// Install a library, or only some of its resources: nbaru library install <n>[@range] [--resource r]...
     Install {
         spec: String,
@@ -189,6 +201,13 @@ async fn main() -> anyhow::Result<()> {
         Command::List { json } => commands::misc::list(json)?,
         Command::Outdated { json } => commands::misc::outdated(&cwd, json).await?,
         Command::Publish => commands::publish::run(&cwd).await?,
+        Command::Version { bump } => commands::release::version(&cwd, bump.as_deref())?,
+        Command::Yank { spec, undo } => {
+            commands::release::manage(&spec, serde_json::json!({ "yanked": !undo })).await?
+        }
+        Command::Deprecate { spec, message } => {
+            commands::release::manage(&spec, serde_json::json!({ "deprecated": message })).await?
+        }
         Command::Create { what } => match what {
             CreateTarget::App { name } => commands::create::run(&name)?,
             CreateTarget::Plugin { name, library } => {
@@ -208,8 +227,9 @@ async fn main() -> anyhow::Result<()> {
         Command::Library { what } => match what {
             LibraryCmd::Validate => commands::library::validate(&cwd)?,
             LibraryCmd::Release => commands::library::release(&cwd)?,
-            LibraryCmd::Install { spec, resources } => commands::library::install(&cwd, &spec, &resources, false)?,
-            LibraryCmd::Update { name } => commands::library::install(&cwd, &name, &[], true)?,
+            LibraryCmd::Publish => commands::library::publish(&cwd).await?,
+            LibraryCmd::Install { spec, resources } => commands::library::install(&cwd, &spec, &resources, false).await?,
+            LibraryCmd::Update { name } => commands::library::install(&cwd, &name, &[], true).await?,
             LibraryCmd::Rollback { name } => commands::library::rollback(&cwd, &name)?,
             LibraryCmd::List => commands::library::list(&cwd)?,
         },

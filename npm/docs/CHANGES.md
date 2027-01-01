@@ -1,3 +1,7 @@
+## 0.3.2-beta.2 (beta)
+
+- Fixed: the CLI pointed at the wrong registry address. It now uses `https://mib.pages.dev`. Do not use 0.3.2-beta.1.
+
 ## 0.3.2-beta.1 (beta) - the registry is real
 
 - The registry is the MIB Works site: `nbaru login`, `publish`, `search`, `install` and `library publish/install` work against it.

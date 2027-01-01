@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// The MIB Works site that hosts the registry. Override with `NEWBARU_REGISTRY`.
-const DEFAULT_SITE: &str = "https://mibworks.pages.dev";
+const DEFAULT_SITE: &str = "https://mib.pages.dev";
 
 pub fn site_url() -> String {
     std::env::var("NEWBARU_REGISTRY")
